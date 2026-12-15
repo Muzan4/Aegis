@@ -1,0 +1,27 @@
+From: Marcus Vance (CEO) <marcus.vance@corp-exec.example>
+To: finance@corp.example
+Reply-To: marcus.vance@corp-exec.example
+Return-Path: <marcus.vance@corp-exec.example>
+Subject: Urgent Confidential Wire Transfer - Handle Personally
+Date: Tue, 15 Dec 2026 12:15:00 +0000
+Message-ID: <exec-771@corp-exec.example>
+Authentication-Results: mx.corp.example; spf=pass
+ smtp.mailfrom=corp-exec.example; dkim=pass header.d=corp-exec.example;
+ dmarc=pass header.from=corp-exec.example
+Received: from mail.corp-exec.example (198.51.100.22) by mx.corp.example with
+ ESMTPS; Mon, 15 Dec 2026 12:15:02 +0000
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Hi,
+
+I am in a board meeting right now as CEO and need you to handle an urgent acq=
+uisition payment immediately.
+Please process a wire transfer of $48,500 to our new vendor's bank account to=
+day before end of day.
+Keep this strictly confidential and do not discuss this with anyone in financ=
+e until the deal closes.
+
+Reply once the remittance is sent.
+Marcus Vance, CEO

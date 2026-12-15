@@ -1,0 +1,41 @@
+From: HDFC Security Alerts <alerts@hdfcbank.com>
+To: customer@corp.example
+Reply-To: Verification Desk <verify-desk@suspicious-relay.example>
+Return-Path: <bounce@suspicious-relay.example>
+Subject: URGENT: Your HDFC Account Access Has Been Restricted
+Date: Tue, 15 Dec 2026 10:12:00 +0000
+Message-ID: <alert-9921@suspicious-relay.example>
+Authentication-Results: mx.corp.example; spf=fail
+ smtp.mailfrom=suspicious-relay.example; dkim=fail
+ header.d=suspicious-relay.example; dmarc=fail header.from=hdfcbank.com
+Received: from relay99.suspicious-relay.example (203.0.113.88) by
+ mx.corp.example with ESMTP; Mon, 15 Dec 2026 10:12:18 +0000
+Received: from unknown-host (203.0.113.44) by relay99.suspicious-relay.example
+ with SMTP; Mon, 15 Dec 2026 10:12:02 +0000
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="===============0096607699799713222=="
+
+--===============0096607699799713222==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Dear Customer,
+
+Your account has been temporarily suspended due to unusual login activity. Yo=
+u must verify your account and reset your password immediately within 24 hour=
+s.
+
+Visit https://hdfcbank-secure.example/verify to confirm your credentials.
+
+--===============0096607699799713222==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body><p>Dear Customer,</p><p>Your account has been temporarily suspend=
+ed due to unusual login activity. You must verify your account and reset your=
+ password immediately within 24 hours.</p><p><a href=3D"https://hdfcbank-secu=
+re.example/verify">https://hdfcbank.com/verify</a></p></body></html>
+
+--===============0096607699799713222==--

@@ -1,0 +1,27 @@
+From: Weekly Tech Digest <digest@newsletter.example>
+To: reader@corp.example
+Reply-To: digest@newsletter.example
+Return-Path: <digest@newsletter.example>
+Subject: Weekly Tech Digest: Open Source Highlights
+Date: Tue, 15 Dec 2026 09:05:00 +0000
+Message-ID: <digest-01@newsletter.example>
+Authentication-Results: mx.corp.example; spf=pass
+ smtp.mailfrom=newsletter.example; dkim=pass header.d=newsletter.example;
+ dmarc=pass header.from=newsletter.example
+Received: from mail.newsletter.example (198.51.100.10) by mx.corp.example with
+ ESMTPS; Mon, 15 Dec 2026 09:05:04 +0000
+Received: from app1.newsletter.example (198.51.100.5) by
+ mail.newsletter.example with ESMTP; Mon, 15 Dec 2026 09:05:01 +0000
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Hello Reader,
+
+Here are this week's top engineering articles and release notes:
+- Python 3.13 performance benchmarks: https://newsletter.example/articles/py3=
+13
+- Building resilient APIs: https://newsletter.example/articles/apis
+
+Have a great week!
+The Weekly Tech Digest Team

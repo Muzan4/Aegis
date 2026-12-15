@@ -1,0 +1,51 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --space-canvas: #07090E;
+  --glass-card: rgba(14, 18, 27, 0.8);
+  --glass-well: rgba(8, 11, 17, 0.9);
+  --glass-border: #232A3B;
+  --ink-primary: #F1F5F9;
+  --ink-secondary: #CBD5E1;
+  --ink-muted: #94A3B8;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #07090E;
+  color: #F1F5F9;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+/* Print-only forensic dossier styling */
+@media screen {
+  #print-forensic-dossier {
+    display: none;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #181715 !important;
+  }
+
+  #screen-workbench {
+    display: none !important;
+  }
+
+  #print-forensic-dossier {
+    display: block !important;
+  }
+}

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aegis — Inspect Email</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+          </svg>
+        </div>
+        <span class="brand-name">Aegis</span>
+        <span class="ext-pill">EXTENSION</span>
+      </div>
+
+      <button
+        id="serverToggleBtn"
+        type="button"
+        class="server-btn"
+        title="Configure backend API URL"
+        aria-expanded="false"
+      >
+        <span id="serverDot" class="status-dot"></span>
+        <span id="serverLabel" class="server-label">localhost:8000</span>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </svg>
+      </button>
+    </header>
+
+    <!-- Collapsible Server URL Bar -->
+    <section id="serverPanel" class="server-panel hidden">
+      <label for="apiUrlInput" class="server-input-label">Backend API URL</label>
+      <div class="server-row">
+        <input
+          id="apiUrlInput"
+          type="url"
+          placeholder="http://localhost:8000"
+          spellcheck="false"
+        />
+        <button id="saveApiBtn" type="button" class="save-btn">Save</button>
+      </div>
+    </section>
+
+    <!-- Primary Action Area -->
+    <section class="actions">
+      <button id="inspectBtn" type="button" class="btn-primary">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+          <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+          <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+          <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+        <span id="inspectBtnText">Inspect Active Tab Email</span>
+      </button>
+
+      <div class="sample-row">
+        <button id="sampleBtn" type="button" class="btn-secondary">
+          Demo: Spoofed Bank
+        </button>
+        <button id="decloakSampleBtn" type="button" class="btn-secondary">
+          Demo: De-Cloak Traps
+        </button>
+      </div>
+    </section>
+
+    <!-- Error / Offline State -->
+    <section id="errorCard" class="error-card hidden" role="alert">
+      <div class="error-header">
+        <span class="error-badge" id="errorKindBadge">ERROR</span>
+        <div class="error-title" id="errorTitle">Backend Unreachable</div>
+      </div>
+      <p class="error-msg" id="errorMsg"></p>
+      <p class="error-action hidden" id="errorAction"></p>
+      <pre class="error-hint hidden" id="errorHint">uvicorn backend.main:app --host 0.0.0.0 --port 8000</pre>
+    </section>
+
+    <!-- Results Panel -->
+    <section id="resultsPanel" class="results hidden">
+      <!-- Score & Verdict Header -->
+      <div class="verdict-card">
+        <div class="verdict-top">
+          <div class="score-pill">
+            <span id="scoreValue" class="score-num">0</span>
+            <span class="score-denom">/100</span>
+          </div>
+          <span id="verdictBadge" class="verdict-badge">
+            <span id="verdictIcon"></span>
+            <span id="verdictText">LOW RISK</span>
+          </span>
+        </div>
+        <div id="emailSubject" class="email-subject">(No Subject)</div>
+        <div id="emailFrom" class="email-from">From: Unknown</div>
+
+        <!-- 4-Pillar Risk Summary -->
+        <div id="pillarGrid" class="pillar-grid"></div>
+      </div>
+
+      <!-- What To Do Next -->
+      <div id="advisoryBox" class="advisory-box">
+        <div class="advisory-eyebrow">WHAT TO DO NEXT</div>
+        <p id="nextStepText" class="advisory-text"></p>
+      </div>
+
+      <!-- Hidden Tricks / Suspicious Links Spotlight (when detected) -->
+      <div id="spotlightCard" class="spotlight-card hidden">
+        <div class="spotlight-header">
+          <span>Detected Risks &amp; Hidden Tricks</span>
+          <span id="spotlightCount" class="mono-muted">0</span>
+        </div>
+        <ul id="spotlightList" class="spotlight-list"></ul>
+      </div>
+
+      <!-- Plain-English Red Flags -->
+      <div class="findings-card">
+        <div class="findings-header">
+          <span>Why This Email Was Flagged</span>
+          <span id="findingsCount" class="mono-muted">0</span>
+        </div>
+        <ul id="findingsList" class="findings-list"></ul>
+      </div>
+
+      <!-- Footer CTA -->
+      <div class="footer-bar">
+        <p id="contextNote" class="context-note">
+          Webmail DOM scan · Upload <code>.eml</code> in Workbench for full SMTP hop &amp; SPF/DKIM forensics.
+        </p>
+        <button id="openWorkbenchBtn" type="button" class="workbench-btn">
+          Open Full Workbench →
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

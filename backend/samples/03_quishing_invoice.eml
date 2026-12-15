@@ -1,0 +1,43 @@
+From: Billing Notifications <billing@vendor-portal.example>
+To: accounts@corp.example
+Reply-To: billing@vendor-portal.example
+Return-Path: <billing@vendor-portal.example>
+Subject: Final Notice: Overdue Invoice #88412 - Scan QR to Settle
+Date: Tue, 15 Dec 2026 11:00:00 +0000
+Message-ID: <inv-88412@vendor-portal.example>
+Authentication-Results: mx.corp.example; spf=pass
+ smtp.mailfrom=vendor-portal.example; dkim=none; dmarc=none
+ header.from=vendor-portal.example
+Received: from mail.vendor-portal.example (198.51.100.77) by mx.corp.example
+ with ESMTPS; Mon, 15 Dec 2026 11:00:05 +0000
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============7942971014158003113=="
+
+--===============7942971014158003113==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Attention Accounts Payable,
+
+This is a final notice regarding overdue invoice #88412. Please scan the atta=
+ched QR code immediately to review your PayPal settlement and complete paymen=
+t today.
+
+--===============7942971014158003113==
+Content-Type: image/png
+Content-Transfer-Encoding: base64
+Content-Disposition: inline; filename="invoice_qr.png"
+Content-ID: <invoice_qr>
+MIME-Version: 1.0
+
+iVBORw0KGgoAAAANSUhEUgAAASgAAAEoAQAAAADDfFG0AAABqElEQVR4nO2awW7DMAxDySH//8vc
+QZRjdz30UEQaIB3SNH3ACMJWaHsUPqifT6ChhhpqqEepCwAY9yJEEQIIKJ+W6OpKXQDCExDpEyFw
+e9pWfZVfdkcACFGg78OztuqLqRhZEKicoy10daVEgEjT+uhqRHk+pjvyheDuWVf1VX558lEU5Cu2
+KdlVfZFfaxzx/tQ+I7uqL6IIEiR1xAj6hzpdXanoWtKdIhQOavLES9EOAU70zmCgU4VqdHWlKF+5
+Ute9IlpAV/VVlOh+JX9FvCI54+stRUmZvRS2hWXT799TBOn1NpGvyclffyv6vSKq8u72Gco48/Go
+yKtUbnwd62xmZu2qvo4iKDD7O5TDrlpXS4ru8vbKLrnjF+pqSFHbDe8d1exo49dZm0VwuNf+chy/
+zlrjC3Cmj66lyGCY846zjvOhyPlwTKVsW1/1VfuF26RUGrUHsK7qq/zK8yHGtmouuNcZZFf1xdTa
+3MmAnxHjX6h/hLqOb8y1di6+J0+81HE+FMNrbYnF/wfU6OpKnedD2cXiAbN9tVVfnL8e+YtDDTXU
+UN+hfgHth6Zka/kioQAAAABJRU5ErkJggg==
+
+--===============7942971014158003113==--
