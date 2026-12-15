@@ -29,7 +29,7 @@ export function ForensicReportPdf({ analysis }: ForensicReportPdfProps) {
               {headers.subject || "(No Subject)"}
             </h1>
             <p className="mt-1 font-mono text-[11px] text-[#4A463F]">
-              Case Ref: {analysis.sample_name || "raw_submission"} · PS 01 Local Triage
+              Case Ref: {analysis.sample_name || "raw_submission"} · PS 01 Local Analysis
             </p>
           </div>
           <div className="shrink-0 text-right font-mono">
@@ -251,7 +251,7 @@ export function ForensicReportPdf({ analysis }: ForensicReportPdfProps) {
 
       {/* Footer */}
       <footer className="border-t border-[#D5CFC3] pt-3 text-center font-mono text-[10px] text-[#6B665E]">
-        Generated 100% locally by Aegis · Read-only forensic triage · Benign analysis
+        Generated 100% locally by Aegis · Read-only forensic analysis · Benign analysis
       </footer>
     </div>
   );

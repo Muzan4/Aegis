@@ -25,7 +25,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Aegis — Email Forensics & Phishing Triage",
+  title: "Aegis — Email Forensics & Phishing Analysis",
   description:
     "Inspect email headers, SMTP hops, lookalike/QR URLs, hidden CSS/zero-width cloaking, and social-engineering tactics locally.",
 };

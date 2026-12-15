@@ -286,7 +286,7 @@ export default function HomePage() {
                 <div className="flex items-center gap-2.5">
                   <Loader2 className="h-4 w-4 animate-spin text-[#60A5FA]" />
                   <span className="text-sm font-semibold text-[#F1F5F9]">
-                    Running Forensic Triage
+                    Running Forensic Analysis
                   </span>
                 </div>
                 {loadingTarget && (
@@ -332,7 +332,7 @@ export default function HomePage() {
               {/* Compact Editorial Hero */}
               <div className="max-w-3xl space-y-2.5">
                 <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#94A3B8]">
-                  EMAIL FORENSICS &amp; PHISHING TRIAGE
+                  EMAIL FORENSICS &amp; PHISHING ANALYSIS
                 </p>
                 <h1 className="font-editorial text-3xl font-medium tracking-tight text-[#F1F5F9] sm:text-4xl">
                   Inspect a suspicious email before you trust it.
