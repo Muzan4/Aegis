@@ -11,7 +11,25 @@ from collections import deque
 from datetime import datetime, timezone
 from typing import Any
 
-from backend.core.analyzer import run_analysis
+ANALYZER_API_URL = os.getenv("ANALYZER_API_URL", "").rstrip("/")
+
+
+def _analyze_email(raw_bytes: bytes) -> dict[str, Any]:
+    """Run local analysis or forward to a remote Aegis analyzer API."""
+    if ANALYZER_API_URL:
+        import httpx
+
+        resp = httpx.post(
+            f"{ANALYZER_API_URL}/analyze",
+            files={"file": ("email.eml", raw_bytes, "message/rfc822")},
+            timeout=60.0,
+        )
+        resp.raise_for_status()
+        return resp.json()
+
+    from backend.core.analyzer import run_analysis
+
+    return run_analysis(raw_bytes, trace_redirects=False)
 
 DEFAULT_IMAP_HOST = "imap.gmail.com"
 DEFAULT_POLL_INTERVAL_SEC = 15
@@ -247,7 +265,7 @@ class InboxWatcher:
                 if not raw_bytes:
                     continue
 
-                analysis = run_analysis(raw_bytes, trace_redirects=False)
+                analysis = _analyze_email(raw_bytes)
                 analysis["source"] = "imap_watcher"
 
                 alert_id = uuid.uuid4().hex[:12]

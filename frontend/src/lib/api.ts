@@ -7,6 +7,7 @@ import type {
 } from "@/types/analysis";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const WATCHER_BASE = process.env.NEXT_PUBLIC_WATCHER_URL || API_BASE;
 
 export async function fetchSamples(): Promise<SampleItem[]> {
   const res = await fetch(`${API_BASE}/samples`, { cache: "no-store" });
@@ -65,7 +66,7 @@ async function parseErrorDetail(res: Response, fallback: string): Promise<string
 }
 
 export async function fetchWatcherStatus(): Promise<WatcherStatus> {
-  const res = await fetch(`${API_BASE}/watcher/status`, { cache: "no-store" });
+  const res = await fetch(`${WATCHER_BASE}/watcher/status`, { cache: "no-store" });
   if (!res.ok) {
     throw new Error(await parseErrorDetail(res, `Failed to fetch watcher status (${res.status})`));
   }
@@ -73,7 +74,7 @@ export async function fetchWatcherStatus(): Promise<WatcherStatus> {
 }
 
 export async function startWatcher(payload: WatcherStartPayload): Promise<WatcherStatus> {
-  const res = await fetch(`${API_BASE}/watcher/start`, {
+  const res = await fetch(`${WATCHER_BASE}/watcher/start`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -85,7 +86,7 @@ export async function startWatcher(payload: WatcherStartPayload): Promise<Watche
 }
 
 export async function stopWatcher(): Promise<WatcherStatus> {
-  const res = await fetch(`${API_BASE}/watcher/stop`, { method: "POST" });
+  const res = await fetch(`${WATCHER_BASE}/watcher/stop`, { method: "POST" });
   if (!res.ok) {
     throw new Error(await parseErrorDetail(res, `Failed to stop watcher (${res.status})`));
   }
@@ -93,7 +94,7 @@ export async function stopWatcher(): Promise<WatcherStatus> {
 }
 
 export async function pollWatcherNow(): Promise<WatcherStatus> {
-  const res = await fetch(`${API_BASE}/watcher/poll`, { method: "POST" });
+  const res = await fetch(`${WATCHER_BASE}/watcher/poll`, { method: "POST" });
   if (!res.ok) {
     throw new Error(await parseErrorDetail(res, `Failed to poll inbox (${res.status})`));
   }
@@ -101,7 +102,7 @@ export async function pollWatcherNow(): Promise<WatcherStatus> {
 }
 
 export async function fetchWatcherAlerts(): Promise<WatcherAlertSummary[]> {
-  const res = await fetch(`${API_BASE}/watcher/alerts`, { cache: "no-store" });
+  const res = await fetch(`${WATCHER_BASE}/watcher/alerts`, { cache: "no-store" });
   if (!res.ok) {
     throw new Error(await parseErrorDetail(res, `Failed to fetch alerts (${res.status})`));
   }
@@ -109,7 +110,7 @@ export async function fetchWatcherAlerts(): Promise<WatcherAlertSummary[]> {
 }
 
 export async function fetchWatcherAlertDetail(alertId: string): Promise<AnalysisResponse> {
-  const res = await fetch(`${API_BASE}/watcher/alerts/${encodeURIComponent(alertId)}`, {
+  const res = await fetch(`${WATCHER_BASE}/watcher/alerts/${encodeURIComponent(alertId)}`, {
     cache: "no-store",
   });
   if (!res.ok) {

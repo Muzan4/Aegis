@@ -38,6 +38,7 @@ jobs:
           GITHUB_PAGES: "true"
           NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
           NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'https://muzanzz-aegis-api.hf.space' }}
+          NEXT_PUBLIC_WATCHER_URL: ${{ vars.NEXT_PUBLIC_WATCHER_URL || vars.NEXT_PUBLIC_API_URL || 'https://muzanzz-aegis-api.hf.space' }}
         run: npm run build
 
       - name: Setup Pages
