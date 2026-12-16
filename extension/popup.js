@@ -156,7 +156,7 @@
   }
 
   // Runs inside the active tab via chrome.scripting.executeScript
-  function extractDomEmail() {
+  async function extractDomEmail() {
     const host = window.location.hostname.toLowerCase();
 
     function collectLinks(root) {
@@ -175,6 +175,70 @@
       return out;
     }
 
+    async function collectImgPayloads(root) {
+      if (!root) return [];
+      const seen = new Set();
+      const out = [];
+      const imgs = Array.from(root.querySelectorAll("img"));
+      for (let i = 0; i < imgs.length && out.length < 10; i += 1) {
+        const img = imgs[i];
+        if (img.closest("[data-aegis-ui], .aegis-banner")) continue;
+        if (img.classList.contains("ajn") || img.classList.contains("ajz")) continue;
+        const w = img.naturalWidth || Number(img.getAttribute("width")) || img.clientWidth || 0;
+        const h = img.naturalHeight || Number(img.getAttribute("height")) || img.clientHeight || 0;
+        if (w < 60 || h < 60) continue;
+        const src = img.currentSrc || img.src || "";
+        if (!src || seen.has(src)) continue;
+        seen.add(src);
+
+        let b64 = null;
+        if (src.startsWith("data:image/")) {
+          const idx = src.indexOf(",");
+          b64 = idx >= 0 ? src.slice(idx + 1) : null;
+        }
+        if (!b64) {
+          try {
+            const res = await fetch(src, { credentials: "include" });
+            if (res.ok) {
+              const blob = await res.blob();
+              if (blob.size > 0 && blob.size <= 5 * 1024 * 1024 && (!blob.type || blob.type.startsWith("image/"))) {
+                b64 = await new Promise((resolve) => {
+                  const reader = new FileReader();
+                  reader.onloadend = () => {
+                    const r = String(reader.result || "");
+                    const idx = r.indexOf(",");
+                    resolve(idx >= 0 ? r.slice(idx + 1) : null);
+                  };
+                  reader.onerror = () => resolve(null);
+                  reader.readAsDataURL(blob);
+                });
+              }
+            }
+          } catch {
+            // fallback to canvas / background
+          }
+        }
+        if (!b64) {
+          try {
+            const canvas = document.createElement("canvas");
+            canvas.width = img.naturalWidth;
+            canvas.height = img.naturalHeight;
+            const ctx = canvas.getContext("2d");
+            if (ctx) {
+              ctx.drawImage(img, 0, 0);
+              const dataUrl = canvas.toDataURL("image/png");
+              const idx = dataUrl.indexOf(",");
+              if (idx >= 0) b64 = dataUrl.slice(idx + 1);
+            }
+          } catch {
+            // tainted canvas
+          }
+        }
+        out.push({ url: src, b64 });
+      }
+      return out;
+    }
+
     // 1. Gmail
     if (host.includes("mail.google.com")) {
       const subjectEl = document.querySelector("h2.hP");
@@ -184,6 +248,10 @@
       const bodyEl =
         document.querySelector("div.a3s.aiL") ||
         document.querySelector("div.a3s");
+
+      const messageCard = bodyEl
+        ? bodyEl.closest("div.adn, div.gs, div[role='listitem']") || bodyEl
+        : document.body;
 
       if (bodyEl || subjectEl) {
         return {
@@ -196,6 +264,7 @@
           bodyHtml: bodyEl ? bodyEl.innerHTML : "",
           bodyText: bodyEl ? bodyEl.innerText : "",
           links: collectLinks(bodyEl || document.body),
+          imgUrls: await collectImgPayloads(messageCard),
         };
       }
     }
@@ -228,6 +297,7 @@
           bodyHtml: bodyEl ? bodyEl.innerHTML : "",
           bodyText: bodyEl ? bodyEl.innerText : "",
           links: collectLinks(bodyEl || document.body),
+          imgUrls: await collectImgPayloads(bodyEl || document.body),
         };
       }
     }
@@ -593,6 +663,67 @@
       }
 
       const data = bgRes.data;
+
+      if (Array.isArray(extracted.imgUrls) && extracted.imgUrls.length > 0) {
+        const qrImages = [];
+        for (let i = 0; i < extracted.imgUrls.length && qrImages.length < 10; i += 1) {
+          const item = extracted.imgUrls[i];
+          let b64 = typeof item === "object" ? item.b64 : null;
+          const url = typeof item === "object" ? item.url : item;
+          if (!b64 && url) {
+            b64 = await new Promise((resolve) => {
+              chrome.runtime.sendMessage({ type: "FETCH_IMAGE_B64", url }, (resp) => {
+                if (chrome.runtime.lastError || !resp || !resp.ok) {
+                  resolve(null);
+                  return;
+                }
+                resolve(resp.data_b64 || null);
+              });
+            });
+          }
+          if (b64) {
+            qrImages.push({ id: `popup-qr-${i}`, data_b64: b64 });
+          }
+        }
+
+        if (qrImages.length > 0) {
+          const qrRes = await new Promise((resolve) => {
+            chrome.runtime.sendMessage({ type: "SCAN_IMAGES_QR", images: qrImages }, (resp) => {
+              if (chrome.runtime.lastError || !resp || !resp.ok) {
+                resolve(null);
+                return;
+              }
+              resolve(resp.data);
+            });
+          });
+
+          const foundQrs = (qrRes?.results || []).filter((r) => r.has_qr && r.decoded_url);
+          if (foundQrs.length > 0) {
+            data.decloak = data.decloak || {};
+            data.decloak.qr_findings = data.decloak.qr_findings || [];
+            data.rules = data.rules || [];
+            foundQrs.forEach((qr) => {
+              data.decloak.qr_findings.push({
+                filename: "inline-image",
+                decoded: qr.decoded_url,
+              });
+              data.rules.unshift({
+                category: "QR / Quishing",
+                points: qr.is_suspicious ? 30 : 10,
+                simple_explanation: qr.is_suspicious
+                  ? `Quishing QR code opens suspicious link: ${qr.decoded_url} (${(qr.risk_reasons || [])[0] || "flagged domain"})`
+                  : `QR code in email opens: ${qr.decoded_url}`,
+                forensic_detail: `Decoded QR target: ${qr.decoded_url}`,
+              });
+            });
+            if (foundQrs.some((q) => q.is_suspicious) && data.summary) {
+              data.summary.score = Math.min(100, Math.max(Number(data.summary.score || 0) + 30, 66));
+              data.summary.risk_band = "High";
+            }
+          }
+        }
+      }
+
       serverDot.classList.remove("offline");
       renderResults(data, true);
     } catch (err) {

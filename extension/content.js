@@ -83,7 +83,10 @@
       const bodyNodes = document.querySelectorAll("div.a3s.aiL, div.a3s");
 
       bodyNodes.forEach((bodyEl) => {
-        if (!bodyEl || !bodyEl.innerText || !bodyEl.innerText.trim()) return;
+        if (!bodyEl) return;
+        const hasText = Boolean(bodyEl.innerText && bodyEl.innerText.trim());
+        const hasImg = Boolean(bodyEl.querySelector("img"));
+        if (!hasText && !hasImg) return;
         if (bodyEl.closest(".aegis-banner")) return;
 
         const messageCard = bodyEl.closest("div.adn, div.gs, div[role='listitem']") || document;
@@ -95,6 +98,7 @@
 
         targets.push({
           bodyEl,
+          messageCard,
           subject,
           fromEmail: senderEl ? senderEl.getAttribute("email") || "" : "",
           fromName: senderEl
@@ -125,10 +129,14 @@
       const subject = subjectEl ? subjectEl.textContent.trim() : document.title;
 
       bodyNodes.forEach((bodyEl) => {
-        if (!bodyEl || !bodyEl.innerText || !bodyEl.innerText.trim()) return;
+        if (!bodyEl) return;
+        const hasText = Boolean(bodyEl.innerText && bodyEl.innerText.trim());
+        const hasImg = Boolean(bodyEl.querySelector("img"));
+        if (!hasText && !hasImg) return;
         if (bodyEl.closest(".aegis-banner")) return;
         targets.push({
           bodyEl,
+          messageCard: bodyEl,
           subject,
           fromEmail: emailMatch ? emailMatch[0] : "",
           fromName: senderEl ? senderEl.textContent.trim() : "",
@@ -671,7 +679,7 @@
       const res = await fetch(src, { credentials: "include" });
       if (res.ok) {
         const blob = await res.blob();
-        if (blob.size <= 5 * 1024 * 1024) {
+        if (blob.size > 0 && blob.size <= 5 * 1024 * 1024 && (!blob.type || blob.type.startsWith("image/"))) {
           return await blobToBase64(blob);
         }
       }
@@ -761,16 +769,65 @@
     wrapper.appendChild(overlay);
   }
 
-  async function scanBodyImagesForQr(bodyEl) {
+  function appendQrFindingToBanner(banner, qrResults) {
+    if (!banner || !Array.isArray(qrResults) || qrResults.length === 0) return;
+
+    const detected = qrResults.filter((r) => r.has_qr && (r.decoded_url || r.destination_host));
+    if (detected.length === 0) return;
+
+    const explanation = banner.querySelector(".aegis-explanation");
+    const first = detected[0];
+    const targetDisplay = first.decoded_url || first.destination_host;
+    const prefix = first.is_suspicious
+      ? `Quishing QR detected — opens: ${targetDisplay}`
+      : `QR code detected — opens: ${targetDisplay}`;
+
+    if (explanation) {
+      const current = explanation.textContent || "";
+      if (!current.includes(targetDisplay)) {
+        explanation.textContent =
+          current && current !== "No phishing indicators detected"
+            ? `${prefix} · ${current}`
+            : prefix;
+      }
+    }
+
+    if (first.is_suspicious) {
+      const pill = banner.querySelector(".aegis-score-pill");
+      if (pill && !pill.classList.contains("is-high")) {
+        pill.classList.remove("is-low", "is-medium");
+        pill.classList.add("is-high");
+        pill.textContent = "QUISHING · HIGH RISK";
+      }
+    }
+  }
+
+  async function scanBodyImagesForQr(bodyEl, messageCard, banner) {
     if (!bodyEl) return;
-    const imgs = Array.from(bodyEl.querySelectorAll("img"));
+    const searchRoot = messageCard && messageCard !== document ? messageCard : bodyEl;
+    const imgs = Array.from(searchRoot.querySelectorAll("img"));
     const candidates = [];
     const imgById = new Map();
 
     for (let i = 0; i < imgs.length && candidates.length < 10; i += 1) {
       const img = imgs[i];
-      if (img.closest("[data-aegis-ui]")) continue;
+      if (img.closest("[data-aegis-ui], .aegis-banner")) continue;
+      if (img.classList.contains("ajn") || img.classList.contains("ajz")) continue;
       if (img.getAttribute("data-aegis-qr-checked") === "true") continue;
+
+      if (!img.complete) {
+        if (img.getAttribute("data-aegis-qr-wait") !== "true") {
+          img.setAttribute("data-aegis-qr-wait", "true");
+          img.addEventListener(
+            "load",
+            () => {
+              void scanBodyImagesForQr(bodyEl, messageCard, banner);
+            },
+            { once: true }
+          );
+        }
+        continue;
+      }
 
       const w = img.naturalWidth || Number(img.getAttribute("width")) || img.clientWidth || 0;
       const h = img.naturalHeight || Number(img.getAttribute("height")) || img.clientHeight || 0;
@@ -778,7 +835,10 @@
 
       img.setAttribute("data-aegis-qr-checked", "true");
       const b64 = await readImageBase64(img);
-      if (!b64) continue;
+      if (!b64) {
+        console.warn("[Aegis QR] Could not read image bytes for", img.src);
+        continue;
+      }
 
       const id = `qr-${Date.now()}-${i}`;
       candidates.push({ id, data_b64: b64 });
@@ -790,7 +850,18 @@
     chrome.runtime.sendMessage(
       { type: "SCAN_IMAGES_QR", images: candidates },
       (response) => {
-        if (chrome.runtime.lastError || !response || !response.ok) return;
+        if (chrome.runtime.lastError) {
+          console.warn("[Aegis QR] Message error:", chrome.runtime.lastError.message);
+          return;
+        }
+        if (!response || !response.ok) {
+          console.warn("[Aegis QR] Backend scan failed:", response?.error || "Unknown error");
+          const exp = banner?.querySelector(".aegis-explanation");
+          if (exp) {
+            exp.textContent = `${exp.textContent} · QR check error: ${response?.error || "backend unreachable"}`;
+          }
+          return;
+        }
         const results = response.data?.results || [];
         results.forEach((res) => {
           if (!res.has_qr) return;
@@ -800,6 +871,7 @@
             applyQrBlurOverlay(targetImg, res);
           }
         });
+        appendQrFindingToBanner(banner, results);
       }
     );
   }
@@ -1007,7 +1079,7 @@
             ? response.data.manipulation_spans
             : [];
           applyManipulationHighlights(target.bodyEl, manipSpans);
-          void scanBodyImagesForQr(target.bodyEl);
+          void scanBodyImagesForQr(target.bodyEl, target.messageCard, banner);
         }
       );
     });

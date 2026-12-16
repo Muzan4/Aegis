@@ -11,7 +11,8 @@
   "host_permissions": [
     "https://muzanzz-aegis-api.hf.space/*",
     "http://localhost/*",
-    "http://127.0.0.1/*"
+    "http://127.0.0.1/*",
+    "https://*/*"
   ],
   "background": {
     "service_worker": "background.js",
@@ -24,7 +25,8 @@
       "matches": [
         "https://mail.google.com/*",
         "https://outlook.live.com/*",
-        "https://outlook.office.com/*"
+        "https://outlook.office.com/*",
+        "https://outlook.cloud.microsoft/*"
       ],
       "js": [
         "content.js"

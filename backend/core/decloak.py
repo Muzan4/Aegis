@@ -163,26 +163,60 @@ def _is_tracking_pixel(tag: Any) -> bool:
 
 
 def _decode_qr_from_bytes(img_bytes: bytes) -> list[str]:
-    """Decode QR codes from raw image bytes using cv2.QRCodeDetector."""
+    """Decode QR codes from raw image bytes using multi-pass cv2.QRCodeDetector."""
     decoded_urls: list[str] = []
     try:
-        pil_img = Image.open(io.BytesIO(img_bytes)).convert("RGB")
+        raw_img = Image.open(io.BytesIO(img_bytes))
+        # Composite transparent PNGs onto white so black-on-transparent QR codes don't turn solid black
+        if raw_img.mode in ("RGBA", "LA") or (
+            raw_img.mode == "P" and "transparency" in raw_img.info
+        ):
+            rgba = raw_img.convert("RGBA")
+            white_bg = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
+            pil_img = Image.alpha_composite(white_bg, rgba).convert("RGB")
+        else:
+            pil_img = raw_img.convert("RGB")
+
         # Add white padding around image to improve QR detection on tight crops
-        padded = Image.new("RGB", (pil_img.width + 40, pil_img.height + 40), (255, 255, 255))
-        padded.paste(pil_img, (20, 20))
+        padded = Image.new("RGB", (pil_img.width + 48, pil_img.height + 48), (255, 255, 255))
+        padded.paste(pil_img, (24, 24))
         arr = np.array(padded)
         bgr = cv2.cvtColor(arr, cv2.COLOR_RGB2BGR)
 
         detector = cv2.QRCodeDetector()
-        val, _, _ = detector.detectAndDecode(bgr)
-        if val:
-            decoded_urls.append(val.strip())
-        else:
-            ok, values, _, _ = detector.detectAndDecodeMulti(bgr)
+
+        def _try_decode(mat: Any) -> None:
+            val, _, _ = detector.detectAndDecode(mat)
+            if val and val.strip():
+                decoded_urls.append(val.strip())
+                return
+            ok, values, _, _ = detector.detectAndDecodeMulti(mat)
             if ok and values:
                 for v in values:
                     if v and v.strip():
                         decoded_urls.append(v.strip())
+
+        # Pass 1: Original padded BGR
+        _try_decode(bgr)
+
+        # Pass 2: Grayscale + Otsu threshold (normal & inverted)
+        if not decoded_urls:
+            gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+            _, otsu = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+            _try_decode(otsu)
+            if not decoded_urls:
+                _try_decode(cv2.bitwise_not(otsu))
+
+        # Pass 3: Upscale 2x for small thumbnails (e.g. Gmail attachment previews)
+        if not decoded_urls and max(bgr.shape[:2]) < 900:
+            up = cv2.resize(bgr, None, fx=2.0, fy=2.0, interpolation=cv2.INTER_CUBIC)
+            _try_decode(up)
+
+        # Pass 4: Downscale very large images
+        if not decoded_urls and max(bgr.shape[:2]) > 1400:
+            scale = 1000.0 / max(bgr.shape[:2])
+            down = cv2.resize(bgr, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+            _try_decode(down)
     except Exception:
         pass
     return list(dict.fromkeys(decoded_urls))
