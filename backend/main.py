@@ -8,9 +8,17 @@ from typing import Any
 
 from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
 
 from backend.core.analyzer import run_analysis
 from backend.core.nlp import init_nlp_model
+from backend.core.watcher import (
+    DEFAULT_IMAP_HOST,
+    DEFAULT_POLL_INTERVAL_SEC,
+    IMAPAuthError,
+    IMAPConnectionError,
+    inbox_watcher,
+)
 
 SAMPLES_DIR = Path(__file__).resolve().parent / "samples"
 
@@ -46,7 +54,11 @@ SAMPLE_CATALOG: dict[str, dict[str, str]] = {
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_nlp_model()
-    yield
+    inbox_watcher.configure_from_env()
+    try:
+        yield
+    finally:
+        inbox_watcher.stop(clear_alerts=False)
 
 
 app = FastAPI(
@@ -137,3 +149,62 @@ def analyze_sample(name: str, trace_redirects: bool = Query(default=False)) -> d
     result = run_analysis(raw_bytes, trace_redirects=trace_redirects)
     result["sample_name"] = safe_name
     return result
+
+
+class WatcherStartRequest(BaseModel):
+    host: str = Field(default=DEFAULT_IMAP_HOST)
+    email: str = Field(min_length=3)
+    app_password: str = Field(min_length=1)
+    poll_interval_sec: int = Field(default=DEFAULT_POLL_INTERVAL_SEC, ge=5, le=3600)
+
+
+@app.get("/watcher/status")
+def watcher_status() -> dict[str, Any]:
+    """Return current IMAP watcher state without exposing credentials."""
+    return inbox_watcher.get_status()
+
+
+@app.post("/watcher/start")
+def watcher_start(payload: WatcherStartRequest) -> dict[str, Any]:
+    """Verify IMAP credentials immediately and start background polling."""
+    try:
+        return inbox_watcher.start(
+            email_addr=payload.email,
+            app_password=payload.app_password,
+            host=payload.host,
+            poll_interval_sec=payload.poll_interval_sec,
+        )
+    except IMAPAuthError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+    except IMAPConnectionError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@app.post("/watcher/stop")
+def watcher_stop() -> dict[str, Any]:
+    """Stop background polling and clear the in-memory password."""
+    return inbox_watcher.stop(clear_alerts=False)
+
+
+@app.post("/watcher/poll")
+def watcher_poll_now() -> dict[str, Any]:
+    """Trigger an immediate IMAP poll cycle."""
+    status = inbox_watcher.get_status()
+    if status["status"] == "stopped":
+        raise HTTPException(status_code=400, detail="Watcher is stopped. Start it before polling.")
+    return inbox_watcher.poll_once()
+
+
+@app.get("/watcher/alerts")
+def watcher_alerts() -> list[dict[str, Any]]:
+    """Return summaries of emails analyzed by the IMAP watcher."""
+    return inbox_watcher.list_alerts()
+
+
+@app.get("/watcher/alerts/{alert_id}")
+def watcher_alert_detail(alert_id: str) -> dict[str, Any]:
+    """Return the full forensic AnalysisResponse for a specific watcher alert."""
+    alert = inbox_watcher.get_alert(alert_id)
+    if alert is None:
+        raise HTTPException(status_code=404, detail=f"Watcher alert '{alert_id}' not found.")
+    return alert

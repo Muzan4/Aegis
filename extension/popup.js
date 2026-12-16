@@ -1,6 +1,9 @@
 (() => {
-  const DEFAULT_API_URL = "http://localhost:8000";
+  const DEFAULT_API_URL = "https://muzanzz-aegis-api.hf.space";
   const STORAGE_KEY = "aegisApiUrl";
+  const STORAGE_KEY_AUTO_SCAN = "autoScanEnabled";
+
+  const autoScanToggle = document.getElementById("autoScanToggle");
 
   const serverToggleBtn = document.getElementById("serverToggleBtn");
   const serverPanel = document.getElementById("serverPanel");
@@ -558,24 +561,38 @@
       }
 
       const rawEml = buildRfc822Eml(extracted);
-      const res = await fetch(`${currentApiUrl}/analyze`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ raw_email: rawEml }),
+      const bgRes = await new Promise((resolve, reject) => {
+        chrome.runtime.sendMessage(
+          { type: "ANALYZE_EMAIL", rawEmail: rawEml },
+          (response) => {
+            if (chrome.runtime.lastError) {
+              reject(new Error(chrome.runtime.lastError.message));
+              return;
+            }
+            resolve(response);
+          }
+        );
       });
 
-      if (!res.ok) {
-        const detail = await parseApiError(res);
+      if (!bgRes || !bgRes.ok) {
+        const msg = bgRes?.error || "Analysis failed";
+        if (
+          msg.includes("Failed to fetch") ||
+          msg.includes("NetworkError") ||
+          msg.includes("fetch")
+        ) {
+          throw new Error(msg);
+        }
         showError({
-          kind: `HTTP ${res.status}`,
+          kind: "API ERROR",
           title: "Analysis Error",
-          message: detail,
+          message: msg,
           action: "Check that the backend is healthy or test with Run Sample Demo.",
         });
         return;
       }
 
-      const data = await res.json();
+      const data = bgRes.data;
       serverDot.classList.remove("offline");
       renderResults(data, true);
     } catch (err) {
@@ -673,7 +690,22 @@
     chrome.tabs.create({ url: workbenchUrl });
   });
 
+  autoScanToggle?.addEventListener("change", () => {
+    chrome.storage.local.set({
+      [STORAGE_KEY_AUTO_SCAN]: Boolean(autoScanToggle.checked),
+    });
+  });
+
   // Init
+  chrome.storage.local.get([STORAGE_KEY_AUTO_SCAN], (res) => {
+    if (autoScanToggle) {
+      autoScanToggle.checked =
+        typeof res?.[STORAGE_KEY_AUTO_SCAN] === "boolean"
+          ? res[STORAGE_KEY_AUTO_SCAN]
+          : true;
+    }
+  });
+
   loadSavedApiUrl().then((url) => {
     currentApiUrl = url;
     apiUrlInput.value = url;

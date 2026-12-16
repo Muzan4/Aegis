@@ -26,7 +26,7 @@ import { RiskHeader } from "@/components/RiskHeader";
 import { SimpleView } from "@/components/SimpleView";
 import { ForensicView } from "@/components/ForensicView";
 import { ForensicReportPdf } from "@/components/ForensicReportPdf";
-import Galaxy from "@/components/Galaxy";
+import { InboxWatcherPanel } from "@/components/InboxWatcherPanel";
 
 const SCAN_STAGES = [
   "Parsing MIME & computing SHA-256",
@@ -45,7 +45,7 @@ const CAPABILITIES = [
 export default function HomePage() {
   const [samples, setSamples] = useState<SampleItem[]>([]);
   const [samplesError, setSamplesError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"upload" | "paste">("upload");
+  const [activeTab, setActiveTab] = useState<"upload" | "paste">("paste");
   const [rawEmail, setRawEmail] = useState("");
   const [dragActive, setDragActive] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -55,6 +55,12 @@ export default function HomePage() {
   const [analysis, setAnalysis] = useState<AnalysisResponse | null>(null);
   const [viewMode, setViewMode] = useState<"simple" | "forensic">("simple");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (analysis) {
+      window.scrollTo({ top: 0, behavior: "auto" });
+    }
+  }, [analysis]);
 
   useEffect(() => {
     fetchSamples()
@@ -167,21 +173,21 @@ export default function HomePage() {
   const getSampleRiskMeta = (expected: string) => {
     if (expected === "High") {
       return {
-        bar: "bg-rose-400",
-        pill: "border-rose-500/40 bg-rose-500/15 text-rose-300",
+        bar: "bg-[#B91C1C]",
+        pill: "border-rose-500 bg-rose-200 text-rose-950",
         Icon: ShieldAlert,
       };
     }
     if (expected === "Medium") {
       return {
-        bar: "bg-amber-400",
-        pill: "border-amber-500/40 bg-amber-500/15 text-amber-300",
+        bar: "bg-[#D97706]",
+        pill: "border-amber-500 bg-amber-200 text-amber-950",
         Icon: AlertTriangle,
       };
     }
     return {
-      bar: "bg-emerald-400",
-      pill: "border-emerald-500/40 bg-emerald-500/15 text-emerald-300",
+      bar: "bg-[#15803D]",
+      pill: "border-emerald-500 bg-emerald-200 text-emerald-950",
       Icon: ShieldCheck,
     };
   };
@@ -192,39 +198,22 @@ export default function HomePage() {
 
   return (
     <>
-      <div id="screen-workbench" className="relative min-h-screen bg-[#07090E]">
-        {/* Interactive Galaxy Starfield Background */}
-        <div className="pointer-events-none fixed inset-0 z-0">
-          <Galaxy
-            transparent={false}
-            backgroundColor="#07090E"
-            density={0.95}
-            glowIntensity={0.32}
-            flareIntensity={0.85}
-            starSpeed={0.35}
-            twinkleIntensity={0.3}
-            rotationSpeed={0.05}
-            saturation={0.18}
-            hueShift={210}
-            mouseRepulsion
-            clickWarp
-            opacity={0.95}
-          />
-        </div>
-
-        {/* Top Instrument Navigation Bar */}
-        <header className="sticky top-0 z-40 h-14 border-b border-[#232A3B] bg-[#07090E]/85 backdrop-blur-md">
+      <div id="screen-workbench" className="relative min-h-screen bg-[#F6F8FC] text-[#1F1F1F]">
+        {/* Top Gmail-Style Navigation Bar */}
+        <header className="sticky top-0 z-40 h-14 border-b border-[#E1E3E1] bg-[#F6F8FC]/95 backdrop-blur-md">
           <div className="flex h-full w-full items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
             {/* Left: Brand Emblem */}
             <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#2A3244] bg-[#F1F5F9] text-[#07090E] shadow-sm">
-                <Shield className="h-4 w-4" />
-              </div>
+              <img
+                src="/aegis_logo.jpeg"
+                alt="Aegis Logo"
+                className="h-9 w-9 rounded-xl object-cover shadow-sm ring-1 ring-black/10"
+              />
               <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold tracking-tight text-[#F1F5F9]">
+                <span className="text-base font-semibold tracking-tight text-[#1F1F1F]">
                   Aegis
                 </span>
-                <span className="hidden rounded border border-[#2A3244] bg-[#141925] px-2 py-0.5 font-mono text-[10px] font-medium text-[#94A3B8] sm:inline-block">
+                <span className="hidden rounded-full border border-[#E1E3E1] bg-white px-2.5 py-0.5 font-mono text-[10px] font-medium text-[#5F6368] sm:inline-block">
                   v1.0 · FORENSICS
                 </span>
               </div>
@@ -234,18 +223,18 @@ export default function HomePage() {
             {analysis && (
               <nav
                 aria-label="Breadcrumb"
-                className="hidden min-w-0 items-center gap-1.5 font-mono text-xs text-[#94A3B8] md:flex"
+                className="hidden min-w-0 items-center gap-1.5 font-mono text-xs text-[#5F6368] md:flex"
               >
                 <button
                   type="button"
                   onClick={() => setAnalysis(null)}
-                  className="rounded px-1.5 py-0.5 transition hover:bg-white/10 hover:text-white"
+                  className="rounded-md px-2 py-0.5 transition hover:bg-[#E8EAED] hover:text-[#1F1F1F]"
                 >
                   Workbench
                 </button>
-                <span className="text-[#3A4560]">/</span>
+                <span className="text-[#BDC1C6]">/</span>
                 <span
-                  className="max-w-[260px] truncate text-[#F1F5F9]"
+                  className="max-w-[260px] truncate font-medium text-[#1F1F1F]"
                   title={breadcrumbTarget}
                 >
                   {breadcrumbTarget}
@@ -255,12 +244,12 @@ export default function HomePage() {
 
             {/* Right: Live Local Privacy Pill */}
             <div
-              className="flex items-center gap-2 rounded-full border border-[#232A3B] bg-[#0E121B]/90 px-3 py-1 text-xs text-[#CBD5E1] shadow-sm"
+              className="flex items-center gap-2 rounded-full border border-[#E1E3E1] bg-white px-3 py-1 text-xs text-[#444746] shadow-sm"
               title="All .eml parsing, QR decoding, and AI analysis run strictly on your device. No data leaves this machine."
             >
               <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#1E8E3E] opacity-60" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#1E8E3E]" />
               </span>
               <span className="hidden font-medium sm:inline">
                 100% Local · Offline Engine
@@ -273,24 +262,24 @@ export default function HomePage() {
         <main className="relative z-10 w-full space-y-6 px-4 py-7 sm:px-6 lg:px-10">
           {/* Error Banner */}
           {error && (
-            <div className="flex items-center gap-3 rounded-xl border border-rose-500/30 bg-[#180E12]/[0.95] p-4 text-sm text-rose-200 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
-              <AlertCircle className="h-5 w-5 shrink-0 text-rose-400" />
+            <div className="flex items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 shadow-sm">
+              <AlertCircle className="h-5 w-5 shrink-0 text-[#D93025]" />
               <span>{error}</span>
             </div>
           )}
 
           {/* 4-Stage Forensic Scan Transition */}
           {loading ? (
-            <div className="mx-auto max-w-lg rounded-2xl border border-white/10 bg-[#0D1117]/[0.92] p-6 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_8px_32px_rgba(0,0,0,0.45)]">
-              <div className="mb-4 flex items-center justify-between border-b border-[#232A3B] pb-3">
+            <div className="mx-auto max-w-lg rounded-2xl border border-[#E1E3E1] bg-white p-6 shadow-sm">
+              <div className="mb-4 flex items-center justify-between border-b border-[#E1E3E1] pb-3">
                 <div className="flex items-center gap-2.5">
-                  <Loader2 className="h-4 w-4 animate-spin text-[#60A5FA]" />
-                  <span className="text-sm font-semibold text-[#F1F5F9]">
+                  <Loader2 className="h-4 w-4 animate-spin text-[#0B57D0]" />
+                  <span className="text-sm font-semibold text-[#1F1F1F]">
                     Running Forensic Analysis
                   </span>
                 </div>
                 {loadingTarget && (
-                  <span className="max-w-[180px] truncate rounded border border-[#2A3244] bg-[#080B11] px-2 py-0.5 font-mono text-[11px] text-[#94A3B8]">
+                  <span className="max-w-[180px] truncate rounded-md border border-[#E1E3E1] bg-[#F8FAFD] px-2 py-0.5 font-mono text-[11px] text-[#5F6368]">
                     {loadingTarget}
                   </span>
                 )}
@@ -303,12 +292,12 @@ export default function HomePage() {
                   return (
                     <li
                       key={stage}
-                      className={`flex items-center gap-3 rounded-lg px-3 py-2 transition ${
+                      className={`flex items-center gap-3 rounded-xl px-3 py-2 transition ${
                         done
-                          ? "bg-emerald-500/15 text-emerald-300"
+                          ? "bg-emerald-50 text-emerald-800"
                           : active
-                          ? "bg-[#161B28] text-[#F1F5F9]"
-                          : "text-[#64748B]"
+                          ? "bg-[#E8F0FE] text-[#0B57D0]"
+                          : "text-[#5F6368]"
                       }`}
                     >
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current text-[10px]">
@@ -331,24 +320,24 @@ export default function HomePage() {
             <div className="space-y-6">
               {/* Compact Editorial Hero */}
               <div className="max-w-3xl space-y-2.5">
-                <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#94A3B8]">
-                  EMAIL FORENSICS &amp; PHISHING ANALYSIS
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0B57D0]">
+                  EMAIL SAFETY &amp; PHISHING CHECKER
                 </p>
-                <h1 className="font-editorial text-3xl font-medium tracking-tight text-[#F1F5F9] sm:text-4xl">
-                  Inspect a suspicious email before you trust it.
+                <h1 className="font-editorial text-3xl font-medium tracking-tight text-[#1F1F1F] sm:text-4xl">
+                  Check if a suspicious email is safe before you trust it.
                 </h1>
-                <p className="text-sm leading-relaxed text-[#CBD5E1]">
-                  Drop an{" "}
-                  <code className="rounded border border-[#2A3244] bg-[#141925] px-1.5 py-0.5 font-mono text-xs text-[#F1F5F9]">
+                <p className="text-[15px] leading-relaxed text-[#3C4043]">
+                  Paste an email, drop a{" "}
+                  <code className="rounded border border-[#E1E3E1] bg-white px-1.5 py-0.5 font-mono text-xs font-medium text-[#1F1F1F]">
                     .eml
                   </code>{" "}
-                  file or paste raw source to audit sender authentication, relay hops, deceptive links, hidden HTML, and social engineering.
+                  file, or connect your inbox below. Aegis explains every risk in plain English—100% locally on your device.
                 </p>
                 <div className="flex flex-wrap gap-2 pt-1">
                   {CAPABILITIES.map((cap) => (
                     <span
                       key={cap}
-                      className="rounded-md border border-[#232A3B] bg-[#0E121B]/80 px-2.5 py-1 font-mono text-[11px] text-[#CBD5E1] backdrop-blur-sm"
+                      className="rounded-full border border-[#E1E3E1] bg-white px-3 py-1 font-mono text-xs font-medium text-[#3C4043] shadow-xs"
                     >
                       {cap}
                     </span>
@@ -358,33 +347,33 @@ export default function HomePage() {
 
               {/* 2-Column Grid */}
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                {/* Left Column: Tactile Intake Card */}
-                <div className="space-y-5 rounded-2xl border border-white/10 bg-[#0D1117]/[0.92] p-6 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_8px_32px_rgba(0,0,0,0.45)] lg:col-span-7">
+                {/* Left Column: Gmail-Style Compose/Intake Card */}
+                <div className="space-y-5 rounded-2xl border border-[#E1E3E1] bg-white p-6 shadow-[0_1px_3px_rgba(0,0,0,0.06)] lg:col-span-7">
                   {/* Segmented Mode Switcher */}
-                  <div className="inline-flex rounded-xl border border-[#232A3B] bg-[#080B11] p-1">
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab("upload")}
-                      className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition ${
-                        activeTab === "upload"
-                          ? "bg-[#1A2030] text-white shadow-sm"
-                          : "text-[#94A3B8] hover:text-white"
-                      }`}
-                    >
-                      <FileUp className="h-3.5 w-3.5" />
-                      Upload .EML File
-                    </button>
+                  <div className="inline-flex rounded-full border border-[#E1E3E1] bg-[#F8FAFD] p-1">
                     <button
                       type="button"
                       onClick={() => setActiveTab("paste")}
-                      className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition ${
+                      className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium transition ${
                         activeTab === "paste"
-                          ? "bg-[#1A2030] text-white shadow-sm"
-                          : "text-[#94A3B8] hover:text-white"
+                          ? "bg-[#0B57D0] text-white shadow-sm"
+                          : "text-[#444746] hover:bg-[#E8EAED] hover:text-[#1F1F1F]"
                       }`}
                     >
                       <ClipboardPaste className="h-3.5 w-3.5" />
                       Paste Raw Source
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("upload")}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium transition ${
+                        activeTab === "upload"
+                          ? "bg-[#0B57D0] text-white shadow-sm"
+                          : "text-[#444746] hover:bg-[#E8EAED] hover:text-[#1F1F1F]"
+                      }`}
+                    >
+                      <FileUp className="h-3.5 w-3.5" />
+                      Upload .EML File
                     </button>
                   </div>
 
@@ -397,10 +386,10 @@ export default function HomePage() {
                       onDragLeave={() => setDragActive(false)}
                       onDrop={handleDrop}
                       onClick={() => fileInputRef.current?.click()}
-                      className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 px-6 py-11 text-center transition duration-150 ${
+                      className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 px-6 py-11 text-center transition duration-150 ${
                         dragActive
-                          ? "scale-[1.005] border-solid border-[#60A5FA] bg-[#141C2F]/80"
-                          : "border-dashed border-[#2A3244] bg-[#080B11]/75 hover:border-[#475569] hover:bg-[#0B0F18]/90"
+                          ? "scale-[1.005] border-solid border-[#0B57D0] bg-[#E8F0FE]"
+                          : "border-dashed border-[#C4C7C5] bg-[#F8FAFD] hover:border-[#0B57D0]/60 hover:bg-[#F2F6FC]"
                       }`}
                     >
                       <input
@@ -413,24 +402,24 @@ export default function HomePage() {
                           if (f) void handleFile(f);
                         }}
                       />
-                      <div className="mb-3.5 flex h-12 w-12 items-center justify-center rounded-full border border-[#2A3244] bg-[#141925] text-[#F1F5F9] shadow-sm">
+                      <div className="mb-3.5 flex h-12 w-12 items-center justify-center rounded-full border border-[#D3E3FD] bg-[#E8F0FE] text-[#0B57D0]">
                         <MailSearch className="h-5 w-5" />
                       </div>
-                      <p className="text-sm font-semibold text-[#F1F5F9]">
+                      <p className="text-sm font-semibold text-[#1F1F1F]">
                         Drop an <code className="font-mono text-xs">.eml</code> file here, or click to browse
                       </p>
-                      <p className="mt-1 font-mono text-xs text-[#94A3B8]">
+                      <p className="mt-1 font-mono text-xs text-[#5F6368]">
                         .eml · RFC 822
                       </p>
-                      <div className="mt-5 inline-flex items-center gap-1.5 rounded-full border border-[#232A3B] bg-[#0E121B] px-3 py-1 text-[11px] text-[#94A3B8]">
-                        <Lock className="h-3 w-3 text-emerald-400" />
+                      <div className="mt-5 inline-flex items-center gap-1.5 rounded-full border border-[#E1E3E1] bg-white px-3 py-1 text-[11px] text-[#444746]">
+                        <Lock className="h-3 w-3 text-[#1E8E3E]" />
                         Read-only in memory · Scripts, images, and links are never executed
                       </div>
                     </div>
                   ) : (
                     <div className="space-y-3">
-                      <div className="overflow-hidden rounded-xl border border-[#232A3B] bg-[#080B11]/90">
-                        <div className="flex items-center justify-between border-b border-[#232A3B] bg-[#0B0E16] px-3.5 py-2 font-mono text-[11px] text-[#94A3B8]">
+                      <div className="overflow-hidden rounded-xl border border-[#E1E3E1] bg-[#F8FAFD]">
+                        <div className="flex items-center justify-between border-b border-[#E1E3E1] bg-[#F2F6FC] px-3.5 py-2 font-mono text-xs font-medium text-[#3C4043]">
                           <span>RFC 822 / Raw Headers + Body</span>
                           <div className="flex items-center gap-3">
                             <span className="tabular-nums">
@@ -440,7 +429,7 @@ export default function HomePage() {
                               <button
                                 type="button"
                                 onClick={() => setRawEmail("")}
-                                className="text-[#CBD5E1] underline underline-offset-2 hover:text-white"
+                                className="font-semibold text-[#0B57D0] underline underline-offset-2 hover:text-[#0842A0]"
                               >
                                 Clear
                               </button>
@@ -460,50 +449,73 @@ export default function HomePage() {
                           placeholder={
                             "From: Security <alerts@example.com>\nSubject: Urgent Action Required\n\nPaste full raw email headers and body here..."
                           }
-                          className="w-full resize-y bg-transparent p-3.5 font-mono text-xs text-[#F1F5F9] placeholder:text-[#64748B] focus:outline-none"
+                          className="w-full resize-y bg-white p-3.5 font-mono text-[13px] leading-relaxed text-[#1F1F1F] placeholder:text-[#5F6368] focus:outline-none"
                         />
                       </div>
 
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="hidden font-mono text-[11px] text-[#94A3B8] sm:inline">
-                          Tip: Press Ctrl/⌘ + Enter to scan
-                        </span>
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <details className="group text-xs text-[#444746]">
+                          <summary className="cursor-pointer select-none font-medium text-[#0B57D0] hover:underline">
+                            How to copy raw email source
+                          </summary>
+                          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                            <div className="rounded-lg border border-[#E1E3E1] bg-[#F8FAFD] px-3 py-2">
+                              <div className="font-semibold text-[#1F1F1F]">Gmail</div>
+                              <div className="mt-0.5 font-mono text-[11px] text-[#3C4043]">
+                                ⋮ → Show original → Copy
+                              </div>
+                            </div>
+                            <div className="rounded-lg border border-[#E1E3E1] bg-[#F8FAFD] px-3 py-2">
+                              <div className="font-semibold text-[#1F1F1F]">Outlook</div>
+                              <div className="mt-0.5 font-mono text-[11px] text-[#3C4043]">
+                                ··· → View → View message source
+                              </div>
+                            </div>
+                            <div className="rounded-lg border border-[#E1E3E1] bg-[#F8FAFD] px-3 py-2">
+                              <div className="font-semibold text-[#1F1F1F]">Apple Mail</div>
+                              <div className="mt-0.5 font-mono text-[11px] text-[#3C4043]">
+                                View → Message → Raw Source
+                              </div>
+                            </div>
+                          </div>
+                        </details>
+
                         <button
                           type="button"
                           disabled={loading}
                           onClick={handlePasteAnalyze}
-                          className="ml-auto inline-flex items-center gap-2 rounded-xl bg-[#F1F5F9] px-4 py-2 text-xs font-semibold text-[#07090E] shadow-sm transition hover:bg-white disabled:opacity-50"
+                          className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#0B57D0] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#0842A0] disabled:opacity-50"
                         >
-                          Run Forensic Scan →
+                          Check This Email →
                         </button>
                       </div>
                     </div>
                   )}
                 </div>
 
-                {/* Right Column: Test Evidence Dossier */}
-                <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0D1117]/[0.92] backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_8px_32px_rgba(0,0,0,0.45)] lg:col-span-5">
-                  <div className="border-b border-[#232A3B] bg-[#080B11]/80 px-5 py-4">
+                {/* Right Column: Gmail-Style Inbox Sample List */}
+                <div className="overflow-hidden rounded-2xl border border-[#E1E3E1] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.06)] lg:col-span-5">
+                  <div className="border-b border-[#E1E3E1] bg-[#F8FAFD] px-5 py-4">
                     <div className="flex items-center justify-between gap-2">
-                      <h2 className="text-sm font-semibold text-[#F1F5F9]">
+                      <h2 className="text-sm font-semibold text-[#1F1F1F]">
                         Test Evidence Samples
                       </h2>
-                      <span className="rounded border border-[#2A3244] bg-[#141925] px-2 py-0.5 font-mono text-[11px] font-medium text-[#CBD5E1]">
+                      <span className="rounded-full border border-[#E1E3E1] bg-white px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#444746]">
                         {samples.length || 5} .eml
                       </span>
                     </div>
-                    <p className="mt-0.5 text-xs text-[#94A3B8]">
+                    <p className="mt-0.5 text-xs text-[#3C4043]">
                       Benign synthetic attack files for instant verification
                     </p>
                   </div>
 
                   {samplesError && (
-                    <div className="m-4 rounded-xl border border-amber-500/30 bg-[#17120B]/[0.95] p-3 text-xs text-amber-200">
+                    <div className="m-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
                       {samplesError}
                     </div>
                   )}
 
-                  <div className="divide-y divide-[#1E2536]">
+                  <div className="divide-y divide-[#F1F3F4]">
                     {samples.map((s) => {
                       const meta = getSampleRiskMeta(s.expected_risk);
                       const RiskIcon = meta.Icon;
@@ -513,7 +525,7 @@ export default function HomePage() {
                           type="button"
                           disabled={loading}
                           onClick={() => void handleSampleClick(s.name)}
-                          className="group relative flex w-full items-start justify-between gap-3 py-3.5 pl-5 pr-4 text-left transition-colors hover:bg-white/5 disabled:opacity-50"
+                          className="group relative flex w-full items-start justify-between gap-3 py-3.5 pl-5 pr-4 text-left transition-colors hover:bg-[#F2F6FC] disabled:opacity-50"
                         >
                           {/* 3px Left Severity Accent Bar */}
                           <span
@@ -522,25 +534,25 @@ export default function HomePage() {
                           />
 
                           <div className="min-w-0 space-y-1">
-                            <div className="text-sm font-semibold text-[#F1F5F9]">
+                            <div className="text-sm font-semibold text-[#1F1F1F]">
                               {s.title}
                             </div>
-                            <p className="line-clamp-1 text-xs text-[#94A3B8]">
+                            <p className="line-clamp-1 text-xs text-[#3C4043]">
                               {s.description}
                             </p>
-                            <span className="inline-block rounded border border-[#232A3B] bg-[#080B11] px-1.5 py-0.5 font-mono text-[11px] text-[#94A3B8]">
+                            <span className="inline-block rounded border border-[#E1E3E1] bg-[#F8FAFD] px-1.5 py-0.5 font-mono text-[11px] font-medium text-[#3C4043]">
                               {s.name}
                             </span>
                           </div>
 
                           <div className="flex shrink-0 items-center gap-2 pt-0.5">
                             <span
-                              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${meta.pill}`}
+                              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold ${meta.pill}`}
                             >
                               <RiskIcon className="h-3 w-3" />
                               {s.expected_risk}
                             </span>
-                            <ArrowRight className="h-3.5 w-3.5 text-[#94A3B8] transition-transform group-hover:translate-x-0.5 group-hover:text-white" />
+                            <ArrowRight className="h-3.5 w-3.5 text-[#5F6368] transition-transform group-hover:translate-x-0.5 group-hover:text-[#0B57D0]" />
                           </div>
                         </button>
                       );
@@ -548,6 +560,9 @@ export default function HomePage() {
                   </div>
                 </div>
               </div>
+
+              {/* Live IMAP Inbox Watcher Panel */}
+              <InboxWatcherPanel onLoadAnalysis={(res) => setAnalysis(res)} />
             </div>
           ) : (
             /* Analysis Results View */

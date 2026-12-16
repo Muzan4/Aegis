@@ -19,6 +19,21 @@ def _extract_domain(header_val: str) -> tuple[str, str]:
     return addr, ""
 
 
+_MULTI_PART_TLDS = frozenset(
+    {"co.uk", "co.in", "org.in", "gov.in", "ac.in", "net.in", "com.au", "co.jp"}
+)
+
+
+def _registered_domain(domain: str) -> str:
+    clean = domain.lower().strip(".")
+    parts = clean.split(".")
+    if len(parts) <= 2:
+        return clean
+    if ".".join(parts[-2:]) in _MULTI_PART_TLDS and len(parts) >= 3:
+        return ".".join(parts[-3:])
+    return ".".join(parts[-2:])
+
+
 def _domains_match(d1: str, d2: str) -> bool:
     """Check if two domains are identical or share the same organizational base."""
     if not d1 or not d2:
@@ -26,8 +41,10 @@ def _domains_match(d1: str, d2: str) -> bool:
     d1, d2 = d1.lower().strip("."), d2.lower().strip(".")
     if d1 == d2:
         return True
-    # Subdomain alignment (e.g. mail.example.com vs example.com)
-    return d1.endswith("." + d2) or d2.endswith("." + d1)
+    # Subdomain / sibling-subdomain alignment (e.g. classroom.google.com vs bounces.google.com)
+    if d1.endswith("." + d2) or d2.endswith("." + d1):
+        return True
+    return _registered_domain(d1) == _registered_domain(d2)
 
 
 def _parse_auth_results(auth_headers: list[str], from_domain: str) -> dict[str, Any]:

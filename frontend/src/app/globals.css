@@ -3,14 +3,14 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: dark;
-  --space-canvas: #07090E;
-  --glass-card: rgba(14, 18, 27, 0.8);
-  --glass-well: rgba(8, 11, 17, 0.9);
-  --glass-border: #232A3B;
-  --ink-primary: #F1F5F9;
-  --ink-secondary: #CBD5E1;
-  --ink-muted: #94A3B8;
+  color-scheme: light;
+  --space-canvas: #F6F8FC;
+  --glass-card: #FFFFFF;
+  --glass-well: #F8FAFD;
+  --glass-border: #E1E3E1;
+  --ink-primary: #1F1F1F;
+  --ink-secondary: #444746;
+  --ink-muted: #5F6368;
 }
 
 html {
@@ -18,8 +18,8 @@ html {
 }
 
 body {
-  background-color: #07090E;
-  color: #F1F5F9;
+  background-color: #F6F8FC;
+  color: #1F1F1F;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 

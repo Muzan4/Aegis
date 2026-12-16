@@ -22,10 +22,34 @@ ZERO_WIDTH_CHARS = {
 }
 
 ZERO_WIDTH_RE = re.compile("[" + "".join(re.escape(c) for c in ZERO_WIDTH_CHARS) + "]")
+_INVISIBLE_SPACER_RE = re.compile(r"[\u034f\u2800\u3164\u115f\u1160\xa0]+")
 
 
-def _is_hidden_style(style: str) -> str | None:
-    """Return hiding technique name if inline CSS hides text, else None."""
+_PREHEADER_HINT_RE = re.compile(r"preheader|preview[-_]?text", re.I)
+_RISKY_HIDDEN_TEXT_RE = re.compile(
+    r"\b(password|passcode|otp|verify|verification|urgent|immediately|suspended|locked|wire transfer|invoice|bypass|spam|phish|login|sign in|unsubscribe safe|receipt)\b",
+    re.I,
+)
+_WHITE_BG_RE = re.compile(r"background(-color)?:(#fff(fff)?|white|rgb\(255,255,255\))(;|$)", re.I)
+_ANY_NONWHITE_BG_RE = re.compile(r"background(-color)?:(?!#fff(fff)?\b|white\b|rgb\(255,255,255\)|transparent\b|none\b)[^;]+", re.I)
+
+
+def _has_colored_ancestor_bg(tag: Any) -> bool:
+    """Return True if the tag or any ancestor defines a non-white background."""
+    curr = tag
+    while curr is not None and getattr(curr, "name", None):
+        bgcolor = str(curr.get("bgcolor", "")).strip().lower()
+        if bgcolor and bgcolor not in ("#fff", "#ffffff", "white", "transparent"):
+            return True
+        style = re.sub(r"\s+", "", str(curr.get("style", "")).lower())
+        if _ANY_NONWHITE_BG_RE.search(style):
+            return True
+        curr = curr.parent
+    return False
+
+
+def _is_hidden_style(style: str, tag: Any = None) -> str | None:
+    """Return hiding technique name if inline CSS hides text suspiciously, else None."""
     if not style:
         return None
     s = re.sub(r"\s+", "", style.lower())
@@ -38,11 +62,87 @@ def _is_hidden_style(style: str) -> str | None:
     if re.search(r"font-size:0(px|pt|em|rem)?(;|$)", s):
         return "font-size:0"
     if re.search(r"(^|;)color:(#fff(fff)?|white|rgb\(255,255,255\))(;|$)", s):
-        if "background" not in s or re.search(r"background(-color)?:(#fff(fff)?|white|rgb\(255,255,255\))", s):
+        if _WHITE_BG_RE.search(s):
+            return "white-on-white"
+        if "background" not in s and (tag is None or not _has_colored_ancestor_bg(tag)):
             return "white-on-white"
     if re.search(r"(left|text-indent):-\d{3,}px", s):
         return "off-screen-positioning"
     return None
+
+
+def _is_risky_hidden_css(tag: Any, technique: str, style: str, text_content: str) -> bool:
+    """Distinguish genuinely risky hidden CSS from normal responsive/preheader layout CSS."""
+    if _is_benign_marketing_preheader(tag, style, text_content):
+        return False
+
+    # High-signal cloaking techniques are always suspicious
+    if technique in ("opacity:0", "white-on-white", "off-screen-positioning", "visibility:hidden"):
+        return True
+
+    # For display:none and font-size:0 (widely used in responsive email templates),
+    # flag only if it hides links, evasion/phishing keywords, or large text blocks.
+    if tag.find("a", href=True):
+        return True
+    if _RISKY_HIDDEN_TEXT_RE.search(text_content):
+        return True
+    if len(text_content) > 220:
+        return True
+    return False
+
+
+def _is_benign_marketing_preheader(tag: Any, style: str, text_content: str) -> bool:
+    """Identify standard ESP preheader/preview blocks used in legitimate marketing emails."""
+    if tag.find("a", href=True):
+        return False
+    if _RISKY_HIDDEN_TEXT_RE.search(text_content):
+        return False
+
+    s = re.sub(r"\s+", "", style.lower())
+    attrs_str = " ".join(
+        [
+            str(tag.get("id", "")),
+            " ".join(tag.get("class", []) if isinstance(tag.get("class"), list) else [str(tag.get("class", ""))]),
+        ]
+    )
+    has_preheader_attr = bool(_PREHEADER_HINT_RE.search(attrs_str))
+    has_esp_preheader_css = (
+        "mso-hide:all" in s
+        or "max-height:0" in s
+        or "max-width:0" in s
+        or ("font-size:1px" in s and ("display:none" in s or "overflow:hidden" in s or "opacity:0" in s))
+        or ("line-height:1px" in s and ("display:none" in s or "overflow:hidden" in s or "opacity:0" in s))
+    )
+    return (has_preheader_attr or has_esp_preheader_css) and len(text_content) <= 220
+
+
+def _count_obfuscating_zero_width(text: str) -> tuple[int, list[str]]:
+    """Count zero-width chars used to split/obfuscate words (ignoring preheader padding clusters)."""
+    matches = list(ZERO_WIDTH_RE.finditer(text))
+    if not matches:
+        return 0, []
+
+    positions = [m.start() for m in matches]
+    obfuscating: list[str] = []
+    n = len(text)
+
+    for m in matches:
+        idx = m.start()
+        # Ignore padding clusters: >= 4 zero-width chars within 16 chars that have no letters between them
+        window = text[max(0, idx - 8) : min(n, idx + 9)]
+        zw_in_window = len(ZERO_WIDTH_RE.findall(window))
+        if zw_in_window >= 4 and not any(ch.isalnum() for ch in window):
+            continue
+
+        prev_ch = text[idx - 1] if idx > 0 else " "
+        next_ch = text[idx + 1] if idx + 1 < n else " "
+        prev_is_space = prev_ch.isspace() or prev_ch == "\xa0" or prev_ch in ZERO_WIDTH_CHARS
+        next_is_space = next_ch.isspace() or next_ch == "\xa0" or next_ch in ZERO_WIDTH_CHARS
+        if not (prev_is_space and next_is_space):
+            obfuscating.append(m.group(0))
+
+    types = sorted({ZERO_WIDTH_CHARS[c] for c in obfuscating if c in ZERO_WIDTH_CHARS})
+    return len(obfuscating), types
 
 
 def _is_tracking_pixel(tag: Any) -> bool:
@@ -124,12 +224,25 @@ def analyze_decloak(
                     }
                 )
 
-        # Hidden CSS text
+        # Hidden CSS text (filtering out empty/spacer blocks and standard ESP preheaders)
+        seen_hidden: set[tuple[str, str]] = set()
         for tag in soup.find_all(style=True):
-            technique = _is_hidden_style(str(tag.get("style", "")))
+            raw_style = str(tag.get("style", ""))
+            technique = _is_hidden_style(raw_style, tag=tag)
             if technique:
-                text_content = " ".join(tag.get_text(" ", strip=True).split())
-                if text_content:
+                # font-size:0 on a layout container wrapping tables/divs/images is standard inline-block gap removal
+                if technique == "font-size:0" and tag.find(["table", "tr", "td", "div", "img", "a"]):
+                    continue
+                raw_text = tag.get_text(" ", strip=True)
+                clean_text = _INVISIBLE_SPACER_RE.sub(" ", ZERO_WIDTH_RE.sub("", raw_text))
+                text_content = " ".join(clean_text.split())
+                if not text_content:
+                    continue
+                if not _is_risky_hidden_css(tag, technique, raw_style, text_content):
+                    continue
+                key = (technique, text_content[:300])
+                if key not in seen_hidden:
+                    seen_hidden.add(key)
                     hidden_css_snippets.append(
                         {
                             "technique": technique,
@@ -147,10 +260,8 @@ def analyze_decloak(
     if not raw_combined:
         raw_combined = visible_html_text or plain_text
 
-    # Zero-width character detection
-    zw_matches = list(ZERO_WIDTH_RE.finditer(raw_combined))
-    zero_width_count = len(zw_matches)
-    zero_width_types = sorted({ZERO_WIDTH_CHARS[m.group(0)] for m in zw_matches if m.group(0) in ZERO_WIDTH_CHARS})
+    # Zero-width character detection (ignore pure &zwnj;&nbsp; preheader spacer runs)
+    zero_width_count, zero_width_types = _count_obfuscating_zero_width(raw_combined)
     decloaked_text = ZERO_WIDTH_RE.sub("", raw_combined)
 
     # Inspect attachments statically

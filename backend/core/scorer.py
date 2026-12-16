@@ -58,7 +58,9 @@ def score_findings(
             f"Reply-To domain '{header_res.get('reply_to_domain')}' differs from From domain '{header_res.get('from_domain')}'.",
             f"If you hit Reply, your response goes to a different address ({header_res.get('reply_to_address')}) than the sender shown.",
         )
-    if header_res.get("return_path_mismatch"):
+    if header_res.get("return_path_mismatch") and not (
+        dmarc.get("status") == "pass" and dmarc.get("aligned")
+    ):
         add_rule(
             10,
             "Headers & Auth",
@@ -104,6 +106,84 @@ def score_findings(
             "This email hides a web link inside a QR code image to bypass normal email link scanners.",
         )
 
+    userinfo_urls = [u for u in url_res if u.get("userinfo_spoof")]
+    subdomain_urls = [u for u in url_res if u.get("subdomain_brand_stuffing")]
+    unwrapped_hits = [
+        (u, target)
+        for u in url_res
+        for target in u.get("unwrapped_urls", [])
+    ]
+    dangerous_scheme_urls = [u for u in url_res if u.get("dangerous_scheme")]
+    raw_ip_or_port_urls = [
+        u for u in url_res if u.get("is_ip_host") or u.get("non_standard_port") is not None
+    ]
+    shortener_or_tunnel_urls = [
+        u for u in url_res if u.get("is_shortener") or u.get("is_tunnel_host")
+    ]
+
+    if userinfo_urls:
+        top = userinfo_urls[0]
+        add_rule(
+            22,
+            "URL & Brand Spoofing",
+            f"Userinfo '@' authority spoofing in URL: '{top.get('userinfo_prefix')}@' precedes true destination host '{top['host']}'.",
+            f"A link uses an '@' trick to show '{top.get('userinfo_prefix')}' first, even though your browser actually goes to '{top['host']}'.",
+        )
+    if subdomain_urls:
+        top = subdomain_urls[0]
+        sb = top["subdomain_brand_stuffing"]
+        add_rule(
+            22,
+            "URL & Brand Spoofing",
+            f"Subdomain brand stuffing: '{sb['brand']}' ({sb['brand_domain']}) placed in subdomain '{sb['subdomain']}' of unrelated domain '{sb['registered_domain']}'.",
+            f"A link puts the {sb['brand']} name at the start of the address to look trustworthy, while the real website belongs to '{sb['registered_domain']}'.",
+        )
+    if unwrapped_hits:
+        parent_u, target = unwrapped_hits[0]
+        extra_note = ""
+        if target.get("lookalike_match"):
+            lm = target["lookalike_match"]
+            extra_note = f" (mimics {lm['brand']} at {lm['brand_domain']})"
+        elif target.get("subdomain_brand_stuffing"):
+            sb = target["subdomain_brand_stuffing"]
+            extra_note = f" (subdomain brand stuffing for {sb['brand']})"
+        add_rule(
+            20,
+            "URL & Brand Spoofing",
+            f"Nested redirect parameter '?{target['param']}=' on '{parent_u['host']}' unwraps to external target '{target['url']}'{extra_note}.",
+            f"A link hides a second destination ({target['host']}) inside a redirect parameter to sneak past security filters.",
+        )
+    if dangerous_scheme_urls:
+        top = dangerous_scheme_urls[0]
+        add_rule(
+            25,
+            "URL & Brand Spoofing",
+            f"Dangerous URI scheme '{top['dangerous_scheme']}:' found in HTML link/form attribute.",
+            f"A link uses a dangerous '{top['dangerous_scheme']}:' address that can execute code or embed hidden content instead of opening a normal webpage.",
+        )
+    if raw_ip_or_port_urls:
+        top = raw_ip_or_port_urls[0]
+        detail_parts = []
+        if top.get("is_ip_host"):
+            detail_parts.append(f"raw IP host '{top['host']}'")
+        if top.get("non_standard_port") is not None:
+            detail_parts.append(f"non-standard port {top['non_standard_port']}")
+        add_rule(
+            16,
+            "URL & Brand Spoofing",
+            f"URL targets {' and '.join(detail_parts)} ({top['url']}).",
+            "A link points directly to a numeric IP address or unusual port instead of a normal domain name.",
+        )
+    if shortener_or_tunnel_urls:
+        top = shortener_or_tunnel_urls[0]
+        kind = "a URL shortener" if top.get("is_shortener") else "an ephemeral tunnel/free-host domain"
+        add_rule(
+            10,
+            "URL & Brand Spoofing",
+            f"Link uses {kind} '{top['host']}' which obscures the final destination.",
+            f"A link uses {kind} ({top['host']}) that hides where you will actually end up.",
+        )
+
     # 3. De-Cloaking Rules
     zw_count = decloak_res.get("zero_width_count", 0)
     hidden_css = decloak_res.get("hidden_css_snippets", [])
@@ -140,20 +220,46 @@ def score_findings(
             "The message or an attachment contains active script or form code that could steal credentials.",
         )
 
+    # Check whether the email has verified auth, clean links, and zero active scripts/forms
+    auth_clean = (
+        dmarc.get("status") == "pass" or dkim.get("status") == "pass"
+    ) and not (
+        spf.get("status") in ("fail", "softfail")
+        or dkim.get("status") == "fail"
+        or dmarc.get("status") == "fail"
+        or header_res.get("reply_to_mismatch")
+        or (header_res.get("return_path_mismatch") and not (dmarc.get("status") == "pass" and dmarc.get("aligned")))
+    )
+    has_suspicious_url = any(
+        [
+            lookalike_urls,
+            homoglyph_urls,
+            mismatch_urls,
+            qr_urls,
+            userinfo_urls,
+            subdomain_urls,
+            unwrapped_hits,
+            dangerous_scheme_urls,
+            raw_ip_or_port_urls,
+        ]
+    )
+
     # 4. NLP & Social Engineering Rules
     prob = nlp_res.get("phishing_probability", 0.0)
     spans = nlp_res.get("spans", [])
     tactic_counts = nlp_res.get("tactic_counts", {})
     active_tactics = [t for t, c in tactic_counts.items() if c > 0]
 
-    if prob >= 0.70:
+    # Only trust raw DistilBERT probability when corroborated by tactic spans,
+    # unverified/failed auth, or suspicious URLs (avoids flagging verified marketing ads).
+    if prob >= 0.75 and (len(spans) > 0 or not auth_clean or has_suspicious_url):
         add_rule(
             28,
             "NLP & Manipulation",
             f"DistilBERT phishing classifier scored {prob:.2%} phishing probability.",
             "AI language analysis detected strong patterns commonly used in phishing and scam emails.",
         )
-    elif prob >= 0.45:
+    elif prob >= 0.45 and len(spans) > 0:
         add_rule(
             15,
             "NLP & Manipulation",
@@ -180,6 +286,12 @@ def score_findings(
         )
 
     total_score = min(100, sum(r["points"] for r in rules))
+
+    # Verified marketing/newsletter emails often use hidden preheader divs, &zwnj; spacers,
+    # and 1x1 open-tracking pixels. Without suspicious links, active scripts, or tactic spans,
+    # cap their score in Low Risk so legitimate ads aren't flagged as High Risk phishing.
+    if auth_clean and not has_suspicious_url and len(spans) == 0 and not susp_tags:
+        total_score = min(total_score, 22)
 
     if total_score >= 66:
         risk_band = "High"

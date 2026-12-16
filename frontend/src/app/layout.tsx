@@ -28,6 +28,9 @@ export const metadata: Metadata = {
   title: "Aegis — Email Forensics & Phishing Analysis",
   description:
     "Inspect email headers, SMTP hops, lookalike/QR URLs, hidden CSS/zero-width cloaking, and social-engineering tactics locally.",
+  icons: {
+    icon: "/aegis_logo.jpeg",
+  },
 };
 
 export default function RootLayout({
@@ -40,7 +43,7 @@ export default function RootLayout({
       lang="en"
       className={`${newsreader.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="min-h-screen font-sans antialiased text-[#F1F5F9] bg-[#07090E] selection:bg-[#60A5FA] selection:text-[#07090E]">
+      <body className="min-h-screen font-sans antialiased text-[#1F1F1F] bg-[#F6F8FC] selection:bg-[#D3E3FD] selection:text-[#041E49]">
         {children}
       </body>
     </html>

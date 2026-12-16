@@ -9,15 +9,49 @@
     "storage"
   ],
   "host_permissions": [
+    "https://muzanzz-aegis-api.hf.space/*",
     "http://localhost/*",
-    "http://127.0.0.1/*",
-    "http://*/*"
+    "http://127.0.0.1/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://mail.google.com/*",
+        "https://outlook.live.com/*",
+        "https://outlook.office.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "run_at": "document_idle"
+    }
   ],
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "icons/aegis_logo.jpeg"
+      ],
+      "matches": [
+        "https://mail.google.com/*",
+        "https://outlook.live.com/*",
+        "https://outlook.office.com/*"
+      ]
+    }
+  ],
   "action": {
     "default_popup": "popup.html",
     "default_title": "Aegis — Inspect Email",
@@ -30,7 +64,13 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "aegis@cyberstrike.local",
-      "strict_min_version": "109.0"
+      "strict_min_version": "109.0",
+      "data_collection_permissions": {
+        "required": [
+          "websiteContent",
+          "personalCommunications"
+        ]
+      }
     }
   }
 }

@@ -12,9 +12,7 @@
     <header class="topbar">
       <div class="brand">
         <div class="brand-badge" aria-hidden="true">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
-          </svg>
+          <img src="icons/aegis_logo.jpeg" alt="Aegis" class="brand-logo-img" />
         </div>
         <span class="brand-name">Aegis</span>
         <span class="ext-pill">EXTENSION</span>
@@ -28,7 +26,7 @@
         aria-expanded="false"
       >
         <span id="serverDot" class="status-dot"></span>
-        <span id="serverLabel" class="server-label">localhost:8000</span>
+        <span id="serverLabel" class="server-label">muzanzz-aegis-api.hf.space</span>
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="3" />
           <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
@@ -43,7 +41,7 @@
         <input
           id="apiUrlInput"
           type="url"
-          placeholder="http://localhost:8000"
+          placeholder="https://muzanzz-aegis-api.hf.space"
           spellcheck="false"
         />
         <button id="saveApiBtn" type="button" class="save-btn">Save</button>
@@ -52,6 +50,17 @@
 
     <!-- Primary Action Area -->
     <section class="actions">
+      <div class="autoscan-row">
+        <div class="autoscan-copy">
+          <span class="autoscan-title">Auto-Scan Webmail</span>
+          <span class="autoscan-sub">Inline banner on Gmail &amp; Outlook</span>
+        </div>
+        <label class="switch" aria-label="Auto-Scan Webmail">
+          <input id="autoScanToggle" type="checkbox" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
       <button id="inspectBtn" type="button" class="btn-primary">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M3 7V5a2 2 0 0 1 2-2h2" />

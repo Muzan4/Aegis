@@ -1,0 +1,213 @@
+/* Aegis Inline Auto-Scan Banner — Dark Frosted-Obsidian Theme */
+.aegis-banner {
+  --aegis-bg: rgba(13, 17, 23, 0.95);
+  --aegis-surface: #080a0f;
+  --aegis-border: rgba(255, 255, 255, 0.1);
+  --aegis-text: #f8fafc;
+  --aegis-text-sec: #cbd5e1;
+  --aegis-text-muted: #94a3b8;
+  --aegis-low: #34d399;
+  --aegis-low-bg: rgba(52, 211, 153, 0.12);
+  --aegis-low-border: rgba(52, 211, 153, 0.35);
+  --aegis-med: #fbbf24;
+  --aegis-med-bg: rgba(251, 191, 36, 0.12);
+  --aegis-med-border: rgba(251, 191, 36, 0.35);
+  --aegis-high: #fb7185;
+  --aegis-high-bg: rgba(251, 113, 133, 0.12);
+  --aegis-high-border: rgba(251, 113, 133, 0.35);
+
+  box-sizing: border-box;
+  margin: 0 0 12px 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--aegis-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--aegis-border);
+  color: var(--aegis-text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  z-index: 9999;
+}
+
+.aegis-banner * {
+  box-sizing: border-box;
+}
+
+.aegis-banner-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.aegis-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.aegis-brand-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--aegis-text);
+}
+
+.aegis-shield-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--aegis-border);
+}
+
+.aegis-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.aegis-score-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--aegis-border);
+}
+
+.aegis-score-pill.is-low {
+  color: var(--aegis-low);
+  background: var(--aegis-low-bg);
+  border-color: var(--aegis-low-border);
+}
+
+.aegis-score-pill.is-medium {
+  color: var(--aegis-med);
+  background: var(--aegis-med-bg);
+  border-color: var(--aegis-med-border);
+}
+
+.aegis-score-pill.is-high {
+  color: var(--aegis-high);
+  background: var(--aegis-high-bg);
+  border-color: var(--aegis-high-border);
+}
+
+.aegis-score-pill.is-scanning {
+  color: var(--aegis-text-sec);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.aegis-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.aegis-btn-ghost {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--aegis-border);
+  color: var(--aegis-text-sec);
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.aegis-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--aegis-text);
+}
+
+.aegis-btn-forensic {
+  background: #f8fafc;
+  color: #080a0f;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.aegis-btn-forensic:hover {
+  opacity: 0.9;
+}
+
+.aegis-explanation {
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--aegis-text-sec);
+}
+
+.aegis-flags-panel {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--aegis-border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.aegis-flags-panel.aegis-hidden {
+  display: none;
+}
+
+.aegis-flag-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--aegis-surface);
+  border: 1px solid var(--aegis-border);
+}
+
+.aegis-flag-cat {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--aegis-text-muted);
+}
+
+.aegis-flag-text {
+  font-size: 12px;
+  color: var(--aegis-text-sec);
+  margin-top: 2px;
+}
+
+.aegis-flag-pts {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--aegis-text-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}

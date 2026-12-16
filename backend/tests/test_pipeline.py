@@ -5,6 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from backend.core.analyzer import run_analysis
+from backend.core.scorer import score_findings
+from backend.core.urls import analyze_urls, trace_redirects_head, validate_public_target
 from backend.generate_samples import SAMPLES_DIR, generate_all
 
 
@@ -83,3 +85,152 @@ def test_05_clean_header_bec() -> None:
     assert "Isolation" in tactics
     assert res["summary"]["risk_band"] in ("Medium", "High")
     assert res["summary"]["score"] >= 50
+
+
+def test_ssrf_guard_blocks_loopback_and_metadata_without_network(monkeypatch) -> None:
+    import httpx
+
+    def _fail_if_network_called(*args, **kwargs):  # pragma: no cover
+        raise AssertionError("Network client must not be invoked for blocked SSRF targets")
+
+    monkeypatch.setattr(httpx, "Client", _fail_if_network_called)
+
+    assert validate_public_target("http://127.0.0.1:8000") is False
+    assert validate_public_target("http://169.254.169.254/latest/meta-data/") is False
+    assert validate_public_target("file:///etc/passwd") is False
+
+    res_loopback = trace_redirects_head("http://127.0.0.1:8000")
+    res_metadata = trace_redirects_head("http://169.254.169.254/latest/meta-data/")
+    assert res_loopback[0]["status"] == "blocked_or_demo_only"
+    assert res_metadata[0]["status"] == "blocked_or_demo_only"
+
+
+def test_structural_url_evasion_checks_and_plain_english_rules() -> None:
+    html = """
+    <html><body>
+      <a href="https://bank.com@evil.example/login">Verify Bank</a>
+      <a href="https://paypal.com.verify-login.example/signin">PayPal Login</a>
+      <a href="https://tracker.example/go?redirect=https%3A%2F%2Fpaypa1-demo.example%2Fauth">Continue</a>
+      <a href="data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==">Open Invoice</a>
+      <a href="http://45.33.32.156:8443/panel">Portal</a>
+      <a href="https://abc.trycloudflare.com/reset">Reset</a>
+    </body></html>
+    """
+    urls = analyze_urls("", html, trace_redirects=False)
+
+    by_url = {u["url"]: u for u in urls}
+    assert by_url["https://bank.com@evil.example/login"]["userinfo_spoof"] is True
+    assert by_url["https://bank.com@evil.example/login"]["host"] == "evil.example"
+
+    sub_stuff = by_url["https://paypal.com.verify-login.example/signin"]["subdomain_brand_stuffing"]
+    assert sub_stuff is not None
+    assert sub_stuff["brand"] == "PayPal"
+    assert sub_stuff["registered_domain"] == "verify-login.example"
+
+    unwrapped = by_url["https://tracker.example/go?redirect=https%3A%2F%2Fpaypa1-demo.example%2Fauth"]["unwrapped_urls"]
+    assert len(unwrapped) == 1
+    assert unwrapped[0]["host"] == "paypa1-demo.example"
+    assert unwrapped[0]["lookalike_match"]["brand"] == "PayPal"
+
+    assert by_url["data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg=="]["dangerous_scheme"] == "data"
+    assert by_url["http://45.33.32.156:8443/panel"]["is_ip_host"] is True
+    assert by_url["http://45.33.32.156:8443/panel"]["non_standard_port"] == 8443
+    assert by_url["https://abc.trycloudflare.com/reset"]["is_tunnel_host"] is True
+
+    scored = score_findings(
+        {"authentication": {}},
+        urls,
+        {"zero_width_count": 0, "hidden_css_snippets": [], "tracking_pixels": [], "suspicious_tags": []},
+        {"phishing_probability": 0.0, "spans": [], "tactic_counts": {}},
+    )
+    assert scored["score"] >= 66
+    explanations = " ".join(r["simple_explanation"] for r in scored["rules"])
+    assert "'@' trick" in explanations
+    assert "redirect parameter" in explanations
+    assert "data:" in explanations
+    assert "numeric IP address" in explanations
+    assert "ephemeral tunnel/free-host domain" in explanations
+
+
+def test_legitimate_google_classroom_no_false_positives() -> None:
+    from backend.core.headers import analyze_headers
+
+    headers = analyze_headers(
+        {
+            "from": '"Priyanka Vaddepalli (Classroom)" <no-reply@classroom.google.com>',
+            "reply_to": "",
+            "return_path": "<3123@chime-notifications-apps.bounces.google.com>",
+            "authentication_results": [
+                "mx.google.com; dkim=pass header.i=@classroom.google.com; spf=pass smtp.mailfrom=chime-notifications-apps.bounces.google.com; dmarc=pass (p=REJECT) header.from=google.com"
+            ],
+            "received": [],
+        }
+    )
+    assert headers["return_path_mismatch"] is False
+
+    urls = analyze_urls(
+        plain_text="",
+        raw_html='<a href="https://notifications.googleapis.com/email/redirect?t=abc">See details</a>',
+        qr_urls=[],
+        trace_redirects=False,
+    )
+    assert len(urls) == 1
+    assert urls[0]["lookalike_match"] is None
+
+    scored = score_findings(
+        headers,
+        urls,
+        {"zero_width_count": 0, "hidden_css_snippets": [], "tracking_pixels": [{"src": "https://notifications.googleapis.com/a.gif", "alt": ""}], "suspicious_tags": []},
+        {"phishing_probability": 0.55, "spans": [], "tactic_counts": {"Urgency": 0, "Authority": 0, "Credential/Payment": 0, "Isolation": 0}},
+    )
+    assert scored["risk_band"] == "Low"
+    assert scored["score"] <= 10
+    assert not any(r["category"] == "NLP & Manipulation" for r in scored["rules"])
+    assert not any(r["category"] == "URL & Brand Spoofing" for r in scored["rules"])
+    assert not any(r["category"] == "Headers & Auth" for r in scored["rules"])
+
+
+def test_verified_marketing_ad_low_risk() -> None:
+    from backend.core.headers import analyze_headers
+
+    headers = analyze_headers(
+        {
+            "from": "Swiggy Instamart <noreply@swiggy.in>",
+            "reply_to": "",
+            "return_path": "<bounce@swiggy.in>",
+            "authentication_results": [
+                "mx.google.com; dkim=pass header.i=@swiggy.in; spf=pass smtp.mailfrom=swiggy.in; dmarc=pass header.from=swiggy.in"
+            ],
+            "received": [],
+        }
+    )
+    scored = score_findings(
+        headers,
+        [],
+        {
+            "zero_width_count": 218,
+            "zero_width_types": ["U+200C"],
+            "hidden_css_snippets": [{"technique": "display:none", "text": "Warm picks for chilly days!"}],
+            "tracking_pixels": [{"src": "https://moe_944p.api-03.moengage.com/pixel.gif", "alt": ""}],
+            "suspicious_tags": [],
+        },
+        {"phishing_probability": 1.0, "spans": [], "tactic_counts": {"Urgency": 0, "Authority": 0, "Credential/Payment": 0, "Isolation": 0}},
+    )
+    assert scored["risk_band"] == "Low"
+    assert scored["score"] <= 22
+    assert not any(r["category"] == "NLP & Manipulation" for r in scored["rules"])
+
+
+def test_benign_marketing_css_and_zwnj_spacers_ignored() -> None:
+    from backend.core.decloak import analyze_decloak
+
+    html = (
+        '<div style="display:none;max-height:0px;overflow:hidden;mso-hide:all">Warm picks for chilly days!</div>'
+        '<div style="display:none;max-height:0px;overflow:hidden">'
+        + ("&#8204;&nbsp;" * 80)
+        + "</div>"
+        '<table><tr><td bgcolor="#FC8019"><span style="color:#ffffff">Order Now</span></td></tr></table>'
+    )
+    res = analyze_decloak(plain_text="", raw_html=html, attachments=[])
+    assert res["zero_width_count"] == 0
+    assert res["hidden_css_snippets"] == []

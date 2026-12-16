@@ -33,31 +33,31 @@ function getCategoryMeta(category: string) {
   if (lower.includes("url") || lower.includes("link") || lower.includes("qr") || lower.includes("domain") || lower.includes("brand")) {
     return {
       Icon: Link2Off,
-      tint: "bg-rose-500/15 text-rose-300 border-rose-500/35",
+      tint: "bg-rose-200 text-rose-950 border-rose-500",
     };
   }
   if (lower.includes("cloak") || lower.includes("hidden") || lower.includes("html") || lower.includes("css") || lower.includes("obfuscat")) {
     return {
       Icon: EyeOff,
-      tint: "bg-amber-500/15 text-amber-300 border-amber-500/35",
+      tint: "bg-amber-200 text-amber-950 border-amber-500",
     };
   }
   if (lower.includes("nlp") || lower.includes("manipulat") || lower.includes("ai") || lower.includes("social")) {
     return {
       Icon: BrainCircuit,
-      tint: "bg-blue-500/15 text-blue-300 border-blue-500/35",
+      tint: "bg-[#BFDBFE] text-[#1E3A8A] border-[#3B82F6]",
     };
   }
   return {
     Icon: MailWarning,
-    tint: "bg-[#1A2030] text-[#CBD5E1] border-[#2A3244]",
+    tint: "bg-[#DBEAFE] text-[#1E3A8A] border-[#60A5FA]",
   };
 }
 
 function getSeverityPips(points: number) {
-  if (points >= 22) return { count: 3, color: "bg-rose-400", label: "High impact" };
-  if (points >= 12) return { count: 2, color: "bg-amber-400", label: "Moderate impact" };
-  return { count: 1, color: "bg-[#94A3B8]", label: "Low impact" };
+  if (points >= 22) return { count: 3, color: "bg-[#D93025]", label: "High impact" };
+  if (points >= 12) return { count: 2, color: "bg-[#F9AB00]", label: "Moderate impact" };
+  return { count: 1, color: "bg-[#80868B]", label: "Low impact" };
 }
 
 export function SimpleView({ analysis, onSwitchToForensic }: SimpleViewProps) {
@@ -71,9 +71,9 @@ export function SimpleView({ analysis, onSwitchToForensic }: SimpleViewProps) {
 
   const guidanceTheme = {
     Low: {
-      card: "border-emerald-500/30 bg-[#0B1714]/[0.95] backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_8px_32px_rgba(0,0,0,0.45)]",
-      iconWrap: "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40",
-      titleColor: "text-emerald-300",
+      card: "border-emerald-500 bg-emerald-200/80 shadow-sm",
+      iconWrap: "bg-emerald-700 text-white border border-emerald-800",
+      titleColor: "text-emerald-950",
       headline: "This email appears legitimate",
       Icon: ShieldCheck,
       checklist: [
@@ -83,9 +83,9 @@ export function SimpleView({ analysis, onSwitchToForensic }: SimpleViewProps) {
       ],
     },
     Medium: {
-      card: "border-amber-500/30 bg-[#17120B]/[0.95] backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_8px_32px_rgba(0,0,0,0.45)]",
-      iconWrap: "bg-amber-500/20 text-amber-300 border border-amber-500/40",
-      titleColor: "text-amber-300",
+      card: "border-amber-500 bg-amber-200/80 shadow-sm",
+      iconWrap: "bg-amber-600 text-white border border-amber-700",
+      titleColor: "text-amber-950",
       headline: "Proceed with caution — verify independently",
       Icon: AlertTriangle,
       checklist: [
@@ -95,9 +95,9 @@ export function SimpleView({ analysis, onSwitchToForensic }: SimpleViewProps) {
       ],
     },
     High: {
-      card: "border-rose-500/30 bg-[#180E12]/[0.95] backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_8px_32px_rgba(0,0,0,0.45)]",
-      iconWrap: "bg-rose-500/20 text-rose-300 border border-rose-500/40",
-      titleColor: "text-rose-300",
+      card: "border-rose-500 bg-rose-200/80 shadow-sm",
+      iconWrap: "bg-rose-700 text-white border border-rose-800",
+      titleColor: "text-rose-950",
       headline: "Do not trust or interact with this email",
       Icon: ShieldAlert,
       checklist: [
@@ -245,12 +245,12 @@ export function SimpleView({ analysis, onSwitchToForensic }: SimpleViewProps) {
               <p className={`font-mono text-[11px] font-semibold uppercase tracking-[0.12em] ${guidanceTheme.titleColor}`}>
                 What To Do Next
               </p>
-              <h3 className="mt-0.5 text-lg font-semibold text-[#F1F5F9]">
+              <h3 className="mt-0.5 text-lg font-semibold text-[#1F1F1F]">
                 {guidanceTheme.headline}
               </h3>
             </div>
 
-            <p className="text-[15px] leading-relaxed text-[#E2E8F0]">
+            <p className="text-[15px] leading-relaxed text-[#1F1F1F]">
               {next_step}
             </p>
 
@@ -259,12 +259,12 @@ export function SimpleView({ analysis, onSwitchToForensic }: SimpleViewProps) {
               {guidanceTheme.checklist.map((item, idx) => (
                 <span
                   key={idx}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#2A3244] bg-[#0B0E16]/80 px-3 py-1 text-xs font-medium text-[#E2E8F0]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#E1E3E1] bg-white px-3 py-1 text-xs font-medium text-[#1F1F1F]"
                 >
                   {item.ok ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-400" />
+                    <Check className="h-3.5 w-3.5 text-[#1E8E3E]" />
                   ) : (
-                    <X className="h-3.5 w-3.5 text-rose-400" />
+                    <X className="h-3.5 w-3.5 text-[#D93025]" />
                   )}
                   {item.text}
                 </span>
@@ -276,15 +276,15 @@ export function SimpleView({ analysis, onSwitchToForensic }: SimpleViewProps) {
 
       {/* 2. "Hidden Tricks Inside This Email" Spotlight Section */}
       {hiddenTricks.length > 0 && (
-        <section className="space-y-3 rounded-2xl border border-amber-500/30 bg-[#0D1117]/[0.92] p-5 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_8px_32px_rgba(0,0,0,0.4)]">
+        <section className="space-y-3 rounded-2xl border border-amber-200 bg-white p-5 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <EyeOff className="h-4 w-4 text-amber-400" />
-              <h3 className="text-base font-semibold text-slate-100">
+              <EyeOff className="h-4 w-4 text-amber-700" />
+              <h3 className="text-base font-semibold text-[#1F1F1F]">
                 Hidden Tricks Inside This Email
               </h3>
             </div>
-            <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-amber-300">
+            <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-amber-800">
               {hiddenTricks.length} covert signal{hiddenTricks.length === 1 ? "" : "s"}
             </span>
           </div>
@@ -295,21 +295,21 @@ export function SimpleView({ analysis, onSwitchToForensic }: SimpleViewProps) {
               return (
                 <div
                   key={trick.key}
-                  className="flex items-start gap-3 rounded-xl border border-white/10 bg-[#161B26]/90 p-3.5"
+                  className="flex items-start gap-3 rounded-xl border border-[#E1E3E1] bg-[#F8FAFD] p-3.5"
                 >
-                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-300">
+                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-700">
                     <TrickIcon className="h-4 w-4" />
                   </div>
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold text-slate-100">
+                      <span className="text-sm font-semibold text-[#1F1F1F]">
                         {trick.title}
                       </span>
-                      <span className="rounded border border-white/10 bg-[#0D1117] px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
+                      <span className="rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] text-amber-800">
                         {trick.badge}
                       </span>
                     </div>
-                    <p className="text-xs leading-relaxed text-slate-300">
+                    <p className="text-[13px] leading-relaxed text-[#3C4043]">
                       {trick.description}
                     </p>
                   </div>
@@ -323,17 +323,17 @@ export function SimpleView({ analysis, onSwitchToForensic }: SimpleViewProps) {
       {/* 3. Plain-English Findings ("Why this email was flagged") */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-base font-semibold text-[#F1F5F9]">
+          <h3 className="text-base font-semibold text-[#1F1F1F]">
             Why this email was flagged ({sortedRules.length})
           </h3>
-          <span className="font-mono text-xs text-[#94A3B8]">
+          <span className="font-mono text-xs font-medium text-[#3C4043]">
             Sorted by highest risk impact
           </span>
         </div>
 
         {sortedRules.length === 0 ? (
-          <div className="flex items-center gap-3 rounded-2xl border border-emerald-500/30 bg-[#0B1714]/[0.95] p-5 text-[15px] text-emerald-200 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
-            <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-400" />
+          <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-[15px] text-emerald-900">
+            <ShieldCheck className="h-5 w-5 shrink-0 text-[#1E8E3E]" />
             <span>
               No phishing indicators or deceptive tricks were detected in this email.
             </span>
@@ -348,7 +348,7 @@ export function SimpleView({ analysis, onSwitchToForensic }: SimpleViewProps) {
               return (
                 <div
                   key={`${rule.category}-${idx}`}
-                  className="space-y-3 rounded-xl border border-white/10 bg-[#0D1117]/[0.92] p-4 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_4px_20px_rgba(0,0,0,0.35)]"
+                  className="space-y-3 rounded-2xl border border-[#E1E3E1] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
                 >
                   <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                     <div className="flex items-start gap-3.5">
@@ -358,17 +358,17 @@ export function SimpleView({ analysis, onSwitchToForensic }: SimpleViewProps) {
                         <Icon className="h-4 w-4" />
                       </div>
                       <div className="space-y-1.5">
-                        <span className="inline-block font-mono text-xs font-semibold uppercase tracking-wide text-[#94A3B8]">
+                        <span className="inline-block font-mono text-xs font-semibold uppercase tracking-wide text-[#3C4043]">
                           {rule.category}
                         </span>
-                        <p className="text-[15px] leading-relaxed text-[#F1F5F9]">
+                        <p className="text-[15px] leading-relaxed text-[#1F1F1F]">
                           {rule.simple_explanation}
                         </p>
                         <button
                           type="button"
                           onClick={() => toggleRuleProof(idx)}
                           aria-expanded={isExpanded}
-                          className="inline-flex items-center gap-1 pt-0.5 font-mono text-xs text-slate-400 transition hover:text-slate-200"
+                          className="inline-flex items-center gap-1 pt-0.5 font-mono text-xs font-medium text-[#0B57D0] transition hover:text-[#0842A0]"
                         >
                           <Code2 className="h-3 w-3" />
                           <span>{isExpanded ? "Hide technical proof" : "Show technical proof"}</span>
@@ -392,19 +392,19 @@ export function SimpleView({ analysis, onSwitchToForensic }: SimpleViewProps) {
                           <span
                             key={level}
                             className={`h-2 w-2 rounded-full ${
-                              level <= pips.count ? pips.color : "bg-[#232A3B]"
+                              level <= pips.count ? pips.color : "bg-[#E1E3E1]"
                             }`}
                           />
                         ))}
                       </div>
-                      <span className="rounded-md border border-[#2A3244] bg-[#080B11] px-2 py-0.5 font-mono text-xs font-semibold tabular-nums text-[#F1F5F9]">
+                      <span className="rounded-md border border-[#E1E3E1] bg-[#F8FAFD] px-2 py-0.5 font-mono text-xs font-semibold tabular-nums text-[#1F1F1F]">
                         +{rule.points} pts
                       </span>
                     </div>
                   </div>
 
                   {isExpanded && (
-                    <div className="rounded-lg border border-white/10 bg-[#161B26] p-3 font-mono text-xs leading-relaxed text-slate-300">
+                    <div className="rounded-xl border border-[#E1E3E1] bg-[#F8FAFD] p-3.5 font-mono text-xs leading-relaxed text-[#1F1F1F]">
                       {rule.forensic_detail}
                     </div>
                   )}
@@ -417,8 +417,8 @@ export function SimpleView({ analysis, onSwitchToForensic }: SimpleViewProps) {
 
       {/* 4. "What Checked Out Safely" Reassurance Strip */}
       {safeChecks.length > 0 && (
-        <section className="rounded-xl border border-emerald-500/25 bg-[#0B1714]/[0.92] px-4 py-3.5 backdrop-blur-xl">
-          <div className="mb-2 flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
+        <section className="rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3.5">
+          <div className="mb-2 flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-emerald-800">
             <ShieldCheck className="h-3.5 w-3.5" />
             <span>What Checked Out Safely</span>
           </div>
@@ -426,9 +426,9 @@ export function SimpleView({ analysis, onSwitchToForensic }: SimpleViewProps) {
             {safeChecks.map((check) => (
               <span
                 key={check}
-                className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-xs text-emerald-200"
+                className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white px-2.5 py-1 text-xs text-emerald-900"
               >
-                <Check className="h-3 w-3 text-emerald-400" />
+                <Check className="h-3 w-3 text-[#1E8E3E]" />
                 {check}
               </span>
             ))}
@@ -441,15 +441,15 @@ export function SimpleView({ analysis, onSwitchToForensic }: SimpleViewProps) {
         <button
           type="button"
           onClick={onSwitchToForensic}
-          className="group flex w-full items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#0D1117]/[0.92] px-5 py-3.5 text-left backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition hover:border-white/20 hover:bg-[#131922]/[0.95]"
+          className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-[#E1E3E1] bg-white px-5 py-3.5 text-left shadow-xs transition hover:border-[#0B57D0]/40 hover:bg-[#F2F6FC]"
         >
-          <span className="text-sm text-[#CBD5E1]">
+          <span className="text-sm text-[#444746]">
             Want to inspect the raw proof (headers, routing hops, URL X-Ray, and AI heatmap)?{" "}
-            <strong className="font-semibold text-white">
+            <strong className="font-semibold text-[#0B57D0]">
               Switch to Forensic View
             </strong>
           </span>
-          <ArrowRight className="h-4 w-4 shrink-0 text-[#F1F5F9] transition-transform group-hover:translate-x-0.5" />
+          <ArrowRight className="h-4 w-4 shrink-0 text-[#0B57D0] transition-transform group-hover:translate-x-0.5" />
         </button>
       )}
     </div>

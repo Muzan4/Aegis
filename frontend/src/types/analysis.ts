@@ -113,6 +113,7 @@ export interface AnalysisResponse {
   analyzed_at: string;
   size_bytes: number;
   sample_name?: string;
+  source?: string;
   summary: {
     score: number;
     risk_band: RiskBand;
@@ -140,4 +141,35 @@ export interface AnalysisResponse {
     raw_html: string;
   };
   attachments: AttachmentInfo[];
+}
+
+export type WatcherState = "stopped" | "running" | "error";
+
+export interface WatcherStatus {
+  status: WatcherState;
+  host: string;
+  email: string;
+  masked_email: string;
+  poll_interval_sec: number;
+  scanned_count: number;
+  last_checked_utc: string | null;
+  error_message: string | null;
+  alert_count: number;
+}
+
+export interface WatcherStartPayload {
+  host?: string;
+  email: string;
+  app_password: string;
+  poll_interval_sec?: number;
+}
+
+export interface WatcherAlertSummary {
+  id: string;
+  received_at: string;
+  subject: string;
+  from: string;
+  risk_score: number;
+  risk_band: RiskBand;
+  rule_count: number;
 }

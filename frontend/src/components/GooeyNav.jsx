@@ -16,12 +16,12 @@ const THEMES = {
     '--gn-muted': 'rgba(203, 213, 225, 0.72)'
   },
   light: {
-    '--gn-frame': 'rgba(240, 240, 243, 0.8)',
-    '--gn-frame-edge': 'rgba(24, 24, 27, 0.07)',
-    '--gn-frame-highlight': 'rgba(255, 255, 255, 0.95)',
-    '--gn-frame-shadow': '0 22px 44px -22px rgba(24, 24, 27, 0.3), 0 6px 16px -10px rgba(24, 24, 27, 0.16)',
-    '--gn-ink': '#27272a',
-    '--gn-muted': 'rgba(39, 39, 42, 0.62)'
+    '--gn-frame': 'rgba(255, 255, 255, 0.94)',
+    '--gn-frame-edge': 'rgba(15, 23, 42, 0.12)',
+    '--gn-frame-highlight': 'rgba(255, 255, 255, 0.98)',
+    '--gn-frame-shadow': '0 14px 30px -16px rgba(15, 23, 42, 0.22), 0 4px 12px -6px rgba(15, 23, 42, 0.12)',
+    '--gn-ink': '#1F1F1F',
+    '--gn-muted': '#3C4043'
   }
 };
 

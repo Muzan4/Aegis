@@ -29,45 +29,45 @@ const TACTIC_STYLES: Record<
     displayName: "Urgency",
     whyAttackersUse:
       "Creates artificial time pressure so you act before double-checking.",
-    highlight: "bg-rose-500/20 border-b-2 border-rose-400 text-rose-100",
-    xrayHighlight: "bg-rose-500/25 border-b-2 border-rose-300 text-rose-50",
-    pill: "border-rose-500/35 bg-rose-500/10 text-rose-300",
-    pillActive: "border-rose-400 bg-rose-500 text-white",
-    dot: "bg-rose-400",
-    badge: "bg-rose-500/20 text-rose-300 border-rose-500/40",
+    highlight: "bg-rose-100 border-b-2 border-rose-500 text-rose-950",
+    xrayHighlight: "bg-rose-100 border-b-2 border-rose-600 text-rose-950",
+    pill: "border-rose-200 bg-rose-50 text-rose-800",
+    pillActive: "border-rose-600 bg-rose-600 text-white",
+    dot: "bg-rose-600",
+    badge: "bg-rose-50 text-rose-800 border-rose-200",
   },
   Authority: {
     displayName: "Authority",
     whyAttackersUse:
       "Borrows trust from executives, banks, or IT teams to discourage questioning.",
-    highlight: "bg-amber-500/20 border-b-2 border-amber-400 text-amber-100",
-    xrayHighlight: "bg-amber-500/25 border-b-2 border-amber-300 text-amber-50",
-    pill: "border-amber-500/35 bg-amber-500/10 text-amber-300",
-    pillActive: "border-amber-400 bg-amber-500 text-[#07090E]",
-    dot: "bg-amber-400",
-    badge: "bg-amber-500/20 text-amber-300 border-amber-500/40",
+    highlight: "bg-amber-100 border-b-2 border-amber-500 text-amber-950",
+    xrayHighlight: "bg-amber-100 border-b-2 border-amber-600 text-amber-950",
+    pill: "border-amber-200 bg-amber-50 text-amber-800",
+    pillActive: "border-amber-600 bg-amber-600 text-white",
+    dot: "bg-amber-600",
+    badge: "bg-amber-50 text-amber-800 border-amber-200",
   },
   "Credential/Payment": {
     displayName: "Credential & Payment",
     whyAttackersUse:
       "Directs you toward logging in, resetting passwords, or sending funds.",
-    highlight: "bg-red-500/20 border-b-2 border-red-400 text-red-100",
-    xrayHighlight: "bg-red-500/25 border-b-2 border-red-300 text-red-50",
-    pill: "border-red-500/35 bg-red-500/10 text-red-300",
-    pillActive: "border-red-400 bg-red-500 text-white",
-    dot: "bg-red-400",
-    badge: "bg-red-500/20 text-red-300 border-red-500/40",
+    highlight: "bg-red-100 border-b-2 border-red-500 text-red-950",
+    xrayHighlight: "bg-red-100 border-b-2 border-red-600 text-red-950",
+    pill: "border-red-200 bg-red-50 text-red-800",
+    pillActive: "border-red-600 bg-red-600 text-white",
+    dot: "bg-red-600",
+    badge: "bg-red-50 text-red-800 border-red-200",
   },
   Isolation: {
     displayName: "Isolation",
     whyAttackersUse:
       "Asks for secrecy or blocks you from verifying through normal channels.",
-    highlight: "bg-indigo-500/20 border-b-2 border-indigo-400 text-indigo-100",
-    xrayHighlight: "bg-indigo-500/25 border-b-2 border-indigo-300 text-indigo-50",
-    pill: "border-indigo-500/35 bg-indigo-500/10 text-indigo-300",
-    pillActive: "border-indigo-400 bg-indigo-500 text-white",
-    dot: "bg-indigo-400",
-    badge: "bg-indigo-500/20 text-indigo-300 border-indigo-500/40",
+    highlight: "bg-indigo-100 border-b-2 border-indigo-500 text-indigo-950",
+    xrayHighlight: "bg-indigo-100 border-b-2 border-indigo-600 text-indigo-950",
+    pill: "border-indigo-200 bg-indigo-50 text-indigo-800",
+    pillActive: "border-indigo-600 bg-indigo-600 text-white",
+    dot: "bg-indigo-600",
+    badge: "bg-indigo-50 text-indigo-800 border-indigo-200",
   },
 };
 
@@ -82,7 +82,7 @@ function renderWithZwspMarkers(segment: string, decloakEnabled: boolean): ReactN
       return (
         <span
           key={`zw-${i}`}
-          className="mx-0.5 inline-block rounded border border-amber-400/50 bg-amber-400/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-300"
+          className="mx-0.5 inline-block rounded border border-amber-300 bg-amber-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-900"
           title="Invisible zero-width Unicode characters revealed by X-Ray"
         >
           [INVISIBLE CHAR ×{count}]
@@ -161,7 +161,7 @@ export function BodyHeatmap({
             {renderWithZwspMarkers(sliceText, decloakEnabled)}
             <span
               role="tooltip"
-              className={`pointer-events-none absolute bottom-full left-0 z-30 mb-2 w-80 max-w-[85vw] rounded-xl border border-white/15 bg-[#161B26] p-3.5 text-left font-sans text-xs text-slate-100 shadow-2xl transition duration-150 ${
+              className={`pointer-events-none absolute bottom-full left-0 z-30 mb-2 w-80 max-w-[85vw] rounded-xl border border-[#E1E3E1] bg-white p-3.5 text-left font-sans text-xs text-[#1F1F1F] shadow-xl transition duration-150 ${
                 isPinned
                   ? "visible opacity-100"
                   : "invisible opacity-0 group-hover:visible group-hover:opacity-100"
@@ -173,20 +173,20 @@ export function BodyHeatmap({
                 >
                   {style.displayName}
                 </span>
-                <span className="font-mono text-[11px] tabular-nums text-slate-400">
+                <span className="font-mono text-[11px] tabular-nums text-[#5F6368]">
                   {Math.round(span.confidence * 100)}% conf
                 </span>
               </span>
 
-              <span className="mb-2 block border-b border-white/10 pb-2 text-[11px] leading-relaxed text-slate-300">
-                <strong className="font-semibold text-slate-100">
+              <span className="mb-2 block border-b border-[#E1E3E1] pb-2 text-[11px] leading-relaxed text-[#444746]">
+                <strong className="font-semibold text-[#1F1F1F]">
                   Why attackers use this:{" "}
                 </strong>
                 {style.whyAttackersUse}
               </span>
 
-              <span className="block text-[11px] leading-relaxed text-slate-400">
-                <strong className="font-medium text-slate-200">Trigger: </strong>
+              <span className="block text-[11px] leading-relaxed text-[#5F6368]">
+                <strong className="font-medium text-[#1F1F1F]">Trigger: </strong>
                 {span.reason}
               </span>
             </span>
@@ -244,29 +244,29 @@ export function BodyHeatmap({
           <button
             type="button"
             onClick={() => setActiveTactic(null)}
-            className="ml-1 font-mono text-[11px] text-[#94A3B8] underline underline-offset-2 hover:text-white"
+            className="ml-1 font-mono text-[11px] text-[#0B57D0] underline underline-offset-2 hover:text-[#0842A0]"
           >
             Show all
           </button>
         )}
       </div>
 
-      {/* Annotated Email Body / Dark X-Ray Chamber */}
+      {/* Annotated Email Body / X-Ray Reading Pane */}
       <div
-        className={`overflow-visible rounded-xl border p-5 font-mono text-xs leading-7 whitespace-pre-wrap break-words transition-colors duration-300 ${
+        className={`overflow-visible rounded-xl border p-5 font-mono text-[13px] leading-7 whitespace-pre-wrap break-words transition-colors duration-300 ${
           decloakEnabled
-            ? "border-[#2563EB]/60 bg-[#05070C] text-[#F1F5F9] shadow-[inset_0_0_24px_rgba(37,99,235,0.08)]"
-            : "border-[#232A3B] bg-[#080B11]/90 text-[#E2E8F0]"
+            ? "border-[#0B57D0]/40 bg-[#F0F4F9] text-[#1F1F1F] shadow-inner"
+            : "border-[#E1E3E1] bg-[#F8FAFD] text-[#1F1F1F]"
         }`}
       >
         {/* Inline X-Ray Callouts for Spy Pixels & Hidden CSS Blocks */}
         {decloakEnabled &&
           (trackingPixels.length > 0 || hiddenCssSnippets.length > 0) && (
-            <div className="mb-4 flex flex-wrap gap-2 border-b border-white/10 pb-3">
+            <div className="mb-4 flex flex-wrap gap-2 border-b border-[#E1E3E1] pb-3">
               {trackingPixels.map((px, i) => (
                 <span
                   key={`px-chip-${i}`}
-                  className="inline-flex items-center rounded border border-blue-400/40 bg-blue-500/15 px-2 py-0.5 font-mono text-[11px] text-blue-300"
+                  className="inline-flex items-center rounded border border-[#D3E3FD] bg-[#E8F0FE] px-2 py-0.5 font-mono text-[11px] text-[#0B57D0]"
                   title={px.src}
                 >
                   [1×1 SPY PIXEL → {extractPixelHost(px.src)}]
@@ -275,7 +275,7 @@ export function BodyHeatmap({
               {hiddenCssSnippets.map((h, i) => (
                 <span
                   key={`css-chip-${i}`}
-                  className="inline-flex items-center rounded border border-dashed border-rose-400/50 bg-rose-500/15 px-2 py-0.5 font-mono text-[11px] text-rose-200"
+                  className="inline-flex items-center rounded border border-dashed border-rose-300 bg-rose-50 px-2 py-0.5 font-mono text-[11px] text-rose-800"
                 >
                   [HIDDEN CSS TEXT: &ldquo;{h.text}&rdquo;]
                 </span>
@@ -286,7 +286,7 @@ export function BodyHeatmap({
         {text ? (
           segments
         ) : (
-          <span className="italic text-[#94A3B8]">(Empty email body)</span>
+          <span className="italic text-[#5F6368]">(Empty email body)</span>
         )}
       </div>
     </div>

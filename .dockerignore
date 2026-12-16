@@ -1,0 +1,11 @@
+.git
+.gitignore
+.pytest_cache
+__pycache__
+*.pyc
+*.pyo
+backend/.venv
+backend/tests
+frontend
+extension
+gemini.md
