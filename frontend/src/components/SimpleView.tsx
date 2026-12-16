@@ -231,7 +231,7 @@ export function SimpleView({ analysis, onSwitchToForensic }: SimpleViewProps) {
     <div className="space-y-6">
       {/* 1. Hero "What To Do Next" Advisory Card */}
       <section
-        className={`rounded-2xl border p-6 ${guidanceTheme.card}`}
+        className={`rounded-2xl border p-4 sm:p-6 ${guidanceTheme.card}`}
       >
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
           <div
@@ -276,7 +276,7 @@ export function SimpleView({ analysis, onSwitchToForensic }: SimpleViewProps) {
 
       {/* 2. "Hidden Tricks Inside This Email" Spotlight Section */}
       {hiddenTricks.length > 0 && (
-        <section className="space-y-3 rounded-2xl border border-amber-200 bg-white p-5 shadow-sm">
+        <section className="space-y-3 rounded-2xl border border-amber-200 bg-white p-4 shadow-sm sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <EyeOff className="h-4 w-4 text-amber-700" />
@@ -441,7 +441,7 @@ export function SimpleView({ analysis, onSwitchToForensic }: SimpleViewProps) {
         <button
           type="button"
           onClick={onSwitchToForensic}
-          className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-[#E1E3E1] bg-white px-5 py-3.5 text-left shadow-xs transition hover:border-[#0B57D0]/40 hover:bg-[#F2F6FC]"
+          className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-[#E1E3E1] bg-white px-4 py-3.5 text-left shadow-xs transition hover:border-[#0B57D0]/40 hover:bg-[#F2F6FC] sm:px-5"
         >
           <span className="text-sm text-[#444746]">
             Want to inspect the raw proof (headers, routing hops, URL X-Ray, and AI heatmap)?{" "}

@@ -237,17 +237,18 @@ export function RiskHeader({
   return (
     <>
       {/* Layer A: Compact Sticky Command Strip */}
-      <div className="sticky top-14 z-30 -mx-4 border-b border-[#E1E3E1] bg-white/95 px-4 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10">
-        <div className="grid grid-cols-1 items-center gap-3 md:grid-cols-[1fr_auto_1fr]">
+      <div className="relative z-30 -mx-4 border-b border-[#E1E3E1] bg-white/95 px-4 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6 md:sticky md:top-14 lg:-mx-10 lg:px-10">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 md:grid md:grid-cols-[1fr_auto_1fr] md:gap-3">
           {/* Left: New Scan + Subject + Compact Score Pill */}
-          <div className="flex min-w-0 items-center gap-2.5">
+          <div className="order-1 flex min-w-0 items-center gap-2 sm:gap-2.5">
             <button
               type="button"
               onClick={onReset}
               className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#E1E3E1] bg-[#F8FAFD] px-3 py-1.5 text-xs font-medium text-[#444746] transition hover:bg-[#E8EAED] hover:text-[#1F1F1F]"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              Check Another
+              <span className="hidden sm:inline">Check Another</span>
+              <span className="sm:hidden">Back</span>
             </button>
 
             <span className="hidden h-4 w-px bg-[#E1E3E1] sm:inline-block" />
@@ -269,33 +270,33 @@ export function RiskHeader({
 
           {/* Center: Tactile Simple View | Forensic View Segmented Toggle */}
           <div
-            className="inline-flex justify-self-start rounded-full border border-[#E1E3E1] bg-[#F8FAFD] p-1 md:justify-self-center"
+            className="order-3 grid w-full grid-cols-2 rounded-full border border-[#E1E3E1] bg-[#F8FAFD] p-1 md:order-2 md:inline-flex md:w-auto md:justify-self-center"
             role="group"
             aria-label="Analysis View Mode"
           >
             <button
               type="button"
               onClick={() => onViewModeChange("simple")}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-medium transition ${
+              className={`inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition sm:px-3.5 sm:py-1 ${
                 viewMode === "simple"
                   ? "bg-[#0B57D0] text-white shadow-sm"
                   : "text-[#444746] hover:bg-[#E8EAED] hover:text-[#1F1F1F]"
               }`}
             >
-              <UserCheck className="h-3.5 w-3.5" />
-              Simple Summary
+              <UserCheck className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Simple Summary</span>
             </button>
             <button
               type="button"
               onClick={() => onViewModeChange("forensic")}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-medium transition ${
+              className={`inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition sm:px-3.5 sm:py-1 ${
                 viewMode === "forensic"
                   ? "bg-[#0B57D0] text-white shadow-sm"
                   : "text-[#444746] hover:bg-[#E8EAED] hover:text-[#1F1F1F]"
               }`}
             >
-              <Microscope className="h-3.5 w-3.5" />
-              Technical Forensics
+              <Microscope className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Technical Forensics</span>
             </button>
           </div>
 
@@ -303,19 +304,20 @@ export function RiskHeader({
           <button
             type="button"
             onClick={onDownloadPdf}
-            className="inline-flex shrink-0 items-center gap-1.5 justify-self-start rounded-full bg-[#0B57D0] px-4 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#0842A0] md:justify-self-end"
+            className="order-2 inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#0B57D0] px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#0842A0] md:order-3 md:justify-self-end md:px-4"
           >
             <FileDown className="h-3.5 w-3.5" />
-            Save PDF Report
+            <span className="sm:hidden">PDF</span>
+            <span className="hidden sm:inline">Save PDF Report</span>
           </button>
         </div>
       </div>
 
       {/* Layer B: Main Verdict Hero Card */}
       <section className="overflow-hidden rounded-2xl border border-[#E1E3E1] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
-        <div className="flex flex-col items-start gap-6 p-6 md:flex-row md:items-center">
+        <div className="flex flex-col items-start gap-5 p-4 sm:gap-6 sm:p-6 md:flex-row md:items-center">
           {/* Left: 240° Open-Arc Precision Risk Dial */}
-          <div className="flex shrink-0 flex-col items-center gap-2">
+          <div className="flex shrink-0 flex-col items-center gap-2 self-center md:self-auto">
             <div className="relative flex h-28 w-28 items-center justify-center">
               <svg
                 className="h-28 w-28"
@@ -397,7 +399,7 @@ export function RiskHeader({
               </div>
 
               <h2
-                className="font-editorial text-2xl font-medium leading-snug tracking-tight text-[#1F1F1F]"
+                className="font-editorial break-words text-xl font-medium leading-snug tracking-tight text-[#1F1F1F] sm:text-2xl"
                 title={analysis.headers.subject || "(No Subject)"}
               >
                 {analysis.headers.subject || "(No Subject)"}
@@ -468,7 +470,7 @@ export function RiskHeader({
             </div>
 
             {/* 2. 4-Pillar Inspection Status Strip */}
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-2.5">
               {pillars.map((p) => {
                 const style = !p.isAlert
                   ? "border-emerald-500 bg-emerald-200/90 text-emerald-950 shadow-sm"
@@ -487,13 +489,13 @@ export function RiskHeader({
                     key={p.sectionId}
                     type="button"
                     onClick={() => onSelectPillar?.(p.sectionId)}
-                    className={`group flex flex-col items-start gap-1 rounded-xl border px-3 py-2 text-left transition hover:brightness-95 ${style}`}
+                    className={`group flex min-w-0 flex-col items-start gap-1 rounded-xl border px-3 py-2 text-left transition hover:brightness-95 ${style}`}
                     title={`Jump to ${p.title} forensic details`}
                   >
-                    <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#3C4043]">
+                    <span className="w-full truncate font-mono text-[10px] font-semibold uppercase tracking-wider text-[#3C4043] sm:text-[11px]">
                       {p.title}
                     </span>
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
+                    <span className="inline-flex w-full min-w-0 items-center gap-1.5 text-xs font-semibold">
                       <Icon className="h-3.5 w-3.5 shrink-0" />
                       <span className="truncate">{p.status}</span>
                     </span>
@@ -505,7 +507,7 @@ export function RiskHeader({
         </div>
 
         {/* Bottom Evidence Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E1E3E1] bg-[#F8FAFD] px-6 py-2.5 font-mono text-xs text-[#3C4043]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E1E3E1] bg-[#F8FAFD] px-4 py-2.5 font-mono text-xs text-[#3C4043] sm:px-6">
           <div className="flex flex-wrap items-center gap-2">
             <span>SHA-256:</span>
             <span className="text-[#1F1F1F]" title={analysis.sha256}>

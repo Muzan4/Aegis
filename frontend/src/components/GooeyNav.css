@@ -39,6 +39,13 @@
 .gooey-nav__stage {
   position: relative;
   max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.gooey-nav__stage::-webkit-scrollbar {
+  display: none;
 }
 
 .gooey-nav__canvas {
@@ -61,7 +68,7 @@
 .gooey-nav__list {
   position: relative;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: var(--gn-gap);
   margin: 0;
   padding: 0;

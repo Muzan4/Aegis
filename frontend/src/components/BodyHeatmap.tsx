@@ -161,7 +161,7 @@ export function BodyHeatmap({
             {renderWithZwspMarkers(sliceText, decloakEnabled)}
             <span
               role="tooltip"
-              className={`pointer-events-none absolute bottom-full left-0 z-30 mb-2 w-80 max-w-[85vw] rounded-xl border border-[#E1E3E1] bg-white p-3.5 text-left font-sans text-xs text-[#1F1F1F] shadow-xl transition duration-150 ${
+              className={`pointer-events-none absolute bottom-full left-0 z-30 mb-2 w-72 max-w-[calc(100vw-3rem)] rounded-xl border border-[#E1E3E1] bg-white p-3.5 text-left font-sans text-xs text-[#1F1F1F] shadow-xl transition duration-150 sm:w-80 ${
                 isPinned
                   ? "visible opacity-100"
                   : "invisible opacity-0 group-hover:visible group-hover:opacity-100"
@@ -253,7 +253,7 @@ export function BodyHeatmap({
 
       {/* Annotated Email Body / X-Ray Reading Pane */}
       <div
-        className={`overflow-visible rounded-xl border p-5 font-mono text-[13px] leading-7 whitespace-pre-wrap break-words transition-colors duration-300 ${
+        className={`overflow-visible rounded-xl border p-3.5 font-mono text-[13px] leading-7 whitespace-pre-wrap break-words transition-colors duration-300 sm:p-5 ${
           decloakEnabled
             ? "border-[#0B57D0]/40 bg-[#F0F4F9] text-[#1F1F1F] shadow-inner"
             : "border-[#E1E3E1] bg-[#F8FAFD] text-[#1F1F1F]"

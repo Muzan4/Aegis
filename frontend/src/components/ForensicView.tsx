@@ -168,7 +168,7 @@ function UrlEvidenceCard({ finding }: { finding: UrlFinding }) {
     Boolean(finding.lookalike_match);
 
   return (
-    <div className="space-y-3 rounded-xl border border-[#E1E3E1] bg-[#F8FAFD] p-5">
+    <div className="space-y-3 rounded-xl border border-[#E1E3E1] bg-[#F8FAFD] p-3.5 sm:p-5">
       {/* Top Badge Row */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -236,7 +236,7 @@ function UrlEvidenceCard({ finding }: { finding: UrlFinding }) {
                 : "Destination link"
             }
           >
-            {finding.display_mismatch ? "≠" : <ArrowRight className="h-3.5 w-3.5" />}
+            {finding.display_mismatch ? "≠" : <ArrowRight className="h-3.5 w-3.5 rotate-90 md:rotate-0" />}
           </div>
         </div>
 
@@ -453,7 +453,7 @@ export function ForensicView({ analysis }: ForensicViewProps) {
   return (
     <div className="space-y-6">
       {/* Sticky Horizontal Section Jump-Nav Bar (GooeyNav) */}
-      <div className="sticky top-[108px] z-20 flex justify-center py-2">
+      <div className="sticky top-14 z-20 flex justify-center py-2 md:top-[108px]">
         <GooeyNav
           items={gooeyItems}
           activeIndex={activeNavIndex}
@@ -487,7 +487,7 @@ export function ForensicView({ analysis }: ForensicViewProps) {
       {/* 01. Authentication & SMTP Hop Timeline */}
       <section
         id="forensic-auth"
-        className="scroll-mt-44 space-y-4 rounded-2xl border border-[#E1E3E1] bg-white p-6 shadow-[0_1px_3px_rgba(0,0,0,0.06)]"
+        className="scroll-mt-32 space-y-4 rounded-2xl border border-[#E1E3E1] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.06)] sm:p-6 md:scroll-mt-44"
       >
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="space-y-1">
@@ -566,7 +566,7 @@ export function ForensicView({ analysis }: ForensicViewProps) {
                   hop.delay_seconds !== null && hop.delay_seconds >= 30;
                 return (
                   <div key={hop.hop_index} className="flex items-center">
-                    <div className="w-64 space-y-2 rounded-xl border border-[#E1E3E1] bg-[#F8FAFD] p-4">
+                    <div className="w-56 space-y-2 rounded-xl border border-[#E1E3E1] bg-[#F8FAFD] p-3.5 sm:w-64 sm:p-4">
                       <div className="flex items-center justify-between">
                         <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#0B57D0] font-mono text-[11px] font-semibold text-white">
                           {String(hop.hop_index).padStart(2, "0")}
@@ -624,7 +624,7 @@ export function ForensicView({ analysis }: ForensicViewProps) {
       {/* 02. URL X-Ray */}
       <section
         id="forensic-urls"
-        className="scroll-mt-44 space-y-4 rounded-2xl border border-[#E1E3E1] bg-white p-6 shadow-[0_1px_3px_rgba(0,0,0,0.06)]"
+        className="scroll-mt-32 space-y-4 rounded-2xl border border-[#E1E3E1] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.06)] sm:p-6 md:scroll-mt-44"
       >
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="space-y-1">
@@ -670,7 +670,7 @@ export function ForensicView({ analysis }: ForensicViewProps) {
       {/* 03. De-Cloak X-Ray (Interactive Inspection Chamber) */}
       <section
         id="forensic-decloak"
-        className={`scroll-mt-44 space-y-4 rounded-2xl border p-6 transition-colors duration-300 ${
+        className={`scroll-mt-32 space-y-4 rounded-2xl border p-4 transition-colors duration-300 sm:p-6 md:scroll-mt-44 ${
           decloakEnabled
             ? "border-[#0B57D0]/35 bg-[#F8FAFD] text-[#1F1F1F] shadow-[0_1px_3px_rgba(11,87,208,0.1)]"
             : "border-[#E1E3E1] bg-white text-[#1F1F1F] shadow-[0_1px_3px_rgba(0,0,0,0.06)]"
@@ -810,7 +810,7 @@ export function ForensicView({ analysis }: ForensicViewProps) {
       {/* 04. Inline Manipulation Heatmap */}
       <section
         id="forensic-heatmap"
-        className="scroll-mt-44 space-y-4 overflow-visible rounded-2xl border border-[#E1E3E1] bg-white p-6 shadow-[0_1px_3px_rgba(0,0,0,0.06)]"
+        className="scroll-mt-32 space-y-4 overflow-visible rounded-2xl border border-[#E1E3E1] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.06)] sm:p-6 md:scroll-mt-44"
       >
         {/* Intelligence Header Bar */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -915,16 +915,16 @@ export function ForensicView({ analysis }: ForensicViewProps) {
       {/* 05. Collapsible Raw Email Headers */}
       <section
         id="forensic-headers"
-        className="scroll-mt-44 overflow-hidden rounded-2xl border border-[#E1E3E1] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.06)]"
+        className="scroll-mt-32 overflow-hidden rounded-2xl border border-[#E1E3E1] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.06)] md:scroll-mt-44"
       >
         <button
           type="button"
           onClick={() => setHeadersOpen((prev) => !prev)}
-          className="flex w-full items-center justify-between px-6 py-4 text-left transition hover:bg-[#F8FAFD]"
+          className="flex w-full items-center justify-between px-4 py-3.5 text-left transition hover:bg-[#F8FAFD] sm:px-6 sm:py-4"
         >
           <div className="space-y-0.5">
-            <div className="flex items-center gap-2.5">
-              <FileCode2 className="h-4 w-4 text-[#5F6368]" />
+            <div className="flex flex-wrap items-center gap-2">
+              <FileCode2 className="h-4 w-4 shrink-0 text-[#5F6368]" />
               <span className="text-base font-semibold text-[#1F1F1F]">
                 05 · Raw Email Headers
               </span>
@@ -932,22 +932,22 @@ export function ForensicView({ analysis }: ForensicViewProps) {
                 {analysis.headers.all.length} fields
               </span>
             </div>
-            <p className="pl-6 text-[13px] text-[#3C4043]">
+            <p className="pl-0 text-[13px] text-[#3C4043] sm:pl-6">
               Full technical routing envelope recorded by mail servers.
             </p>
           </div>
           {headersOpen ? (
-            <ChevronDown className="h-4 w-4 text-[#5F6368]" />
+            <ChevronDown className="h-4 w-4 shrink-0 text-[#5F6368]" />
           ) : (
-            <ChevronRight className="h-4 w-4 text-[#5F6368]" />
+            <ChevronRight className="h-4 w-4 shrink-0 text-[#5F6368]" />
           )}
         </button>
 
         {headersOpen && (
-          <div className="space-y-3 border-t border-[#E1E3E1] p-6">
+          <div className="space-y-3 border-t border-[#E1E3E1] p-4 sm:p-6">
             {/* Inline Search & Copy All */}
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="relative min-w-[220px] max-w-sm flex-1">
+              <div className="relative w-full sm:min-w-[220px] sm:max-w-sm sm:flex-1">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#5F6368]" />
                 <input
                   type="text"

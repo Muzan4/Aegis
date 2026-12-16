@@ -259,7 +259,7 @@ export default function HomePage() {
           </div>
         </header>
 
-        <main className="relative z-10 w-full space-y-6 px-4 py-7 sm:px-6 lg:px-10">
+        <main className="relative z-10 w-full space-y-5 px-4 py-5 sm:space-y-6 sm:px-6 sm:py-7 lg:px-10">
           {/* Error Banner */}
           {error && (
             <div className="flex items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 shadow-sm">
@@ -348,32 +348,32 @@ export default function HomePage() {
               {/* 2-Column Grid */}
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
                 {/* Left Column: Gmail-Style Compose/Intake Card */}
-                <div className="space-y-5 rounded-2xl border border-[#E1E3E1] bg-white p-6 shadow-[0_1px_3px_rgba(0,0,0,0.06)] lg:col-span-7">
+                <div className="space-y-5 rounded-2xl border border-[#E1E3E1] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.06)] sm:p-6 lg:col-span-7">
                   {/* Segmented Mode Switcher */}
-                  <div className="inline-flex rounded-full border border-[#E1E3E1] bg-[#F8FAFD] p-1">
+                  <div className="flex w-full rounded-full border border-[#E1E3E1] bg-[#F8FAFD] p-1 sm:inline-flex sm:w-auto">
                     <button
                       type="button"
                       onClick={() => setActiveTab("paste")}
-                      className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium transition ${
+                      className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition sm:flex-initial sm:px-4 ${
                         activeTab === "paste"
                           ? "bg-[#0B57D0] text-white shadow-sm"
                           : "text-[#444746] hover:bg-[#E8EAED] hover:text-[#1F1F1F]"
                       }`}
                     >
-                      <ClipboardPaste className="h-3.5 w-3.5" />
-                      Paste Raw Source
+                      <ClipboardPaste className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">Paste Raw Source</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setActiveTab("upload")}
-                      className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium transition ${
+                      className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition sm:flex-initial sm:px-4 ${
                         activeTab === "upload"
                           ? "bg-[#0B57D0] text-white shadow-sm"
                           : "text-[#444746] hover:bg-[#E8EAED] hover:text-[#1F1F1F]"
                       }`}
                     >
-                      <FileUp className="h-3.5 w-3.5" />
-                      Upload .EML File
+                      <FileUp className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">Upload .EML File</span>
                     </button>
                   </div>
 
@@ -386,7 +386,7 @@ export default function HomePage() {
                       onDragLeave={() => setDragActive(false)}
                       onDrop={handleDrop}
                       onClick={() => fileInputRef.current?.click()}
-                      className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 px-6 py-11 text-center transition duration-150 ${
+                      className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 px-4 py-8 text-center transition duration-150 sm:px-6 sm:py-11 ${
                         dragActive
                           ? "scale-[1.005] border-solid border-[#0B57D0] bg-[#E8F0FE]"
                           : "border-dashed border-[#C4C7C5] bg-[#F8FAFD] hover:border-[#0B57D0]/60 hover:bg-[#F2F6FC]"
@@ -484,7 +484,7 @@ export default function HomePage() {
                           type="button"
                           disabled={loading}
                           onClick={handlePasteAnalyze}
-                          className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#0B57D0] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#0842A0] disabled:opacity-50"
+                          className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-full bg-[#0B57D0] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#0842A0] disabled:opacity-50 sm:w-auto"
                         >
                           Check This Email →
                         </button>
@@ -533,14 +533,14 @@ export default function HomePage() {
                             aria-hidden="true"
                           />
 
-                          <div className="min-w-0 space-y-1">
+                          <div className="min-w-0 flex-1 space-y-1">
                             <div className="text-sm font-semibold text-[#1F1F1F]">
                               {s.title}
                             </div>
                             <p className="line-clamp-1 text-xs text-[#3C4043]">
                               {s.description}
                             </p>
-                            <span className="inline-block rounded border border-[#E1E3E1] bg-[#F8FAFD] px-1.5 py-0.5 font-mono text-[11px] font-medium text-[#3C4043]">
+                            <span className="inline-block max-w-full truncate rounded border border-[#E1E3E1] bg-[#F8FAFD] px-1.5 py-0.5 font-mono text-[11px] font-medium text-[#3C4043]">
                               {s.name}
                             </span>
                           </div>
