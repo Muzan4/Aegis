@@ -242,19 +242,19 @@ export default function HomePage() {
               </nav>
             )}
 
-            {/* Right: Live Local Privacy Pill */}
+            {/* Right: Engine Status Pill */}
             <div
               className="flex items-center gap-2 rounded-full border border-[#E1E3E1] bg-white px-3 py-1 text-xs text-[#444746] shadow-sm"
-              title="All .eml parsing, QR decoding, and AI analysis run strictly on your device. No data leaves this machine."
+              title="FastAPI forensic analysis engine for .eml parsing, QR decoding, and NLP inspection."
             >
               <span className="relative flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#1E8E3E] opacity-60" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-[#1E8E3E]" />
               </span>
               <span className="hidden font-medium sm:inline">
-                100% Local · Offline Engine
+                Live Forensic Engine
               </span>
-              <span className="font-medium sm:hidden">Local</span>
+              <span className="font-medium sm:hidden">Live</span>
             </div>
           </div>
         </header>
@@ -331,7 +331,7 @@ export default function HomePage() {
                   <code className="rounded border border-[#E1E3E1] bg-white px-1.5 py-0.5 font-mono text-xs font-medium text-[#1F1F1F]">
                     .eml
                   </code>{" "}
-                  file, or connect your inbox below. Aegis explains every risk in plain English—100% locally on your device.
+                  file, or connect your inbox below. Aegis explains every risk in plain English with full header, URL, and content forensics.
                 </p>
                 <div className="flex flex-wrap gap-2 pt-1">
                   {CAPABILITIES.map((cap) => (
