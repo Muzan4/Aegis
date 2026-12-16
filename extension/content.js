@@ -192,14 +192,20 @@
     return banner;
   }
 
-  function renderResultBanner(banner, data) {
+  function renderResultBanner(banner, data, bodyEl) {
     banner.innerHTML = "";
+    banner.setAttribute("data-aegis-ui", "true");
 
     const score = Number(data?.summary?.score ?? 0);
     const band = String(data?.summary?.risk_band || "Low").toUpperCase();
     const bandClass =
       band === "HIGH" ? "is-high" : band === "MEDIUM" ? "is-medium" : "is-low";
     const rules = Array.isArray(data?.rules) ? data.rules : [];
+    const manipSpans = Array.isArray(data?.nlp?.spans)
+      ? data.nlp.spans
+      : Array.isArray(data?.manipulation_spans)
+      ? data.manipulation_spans
+      : [];
 
     const row = document.createElement("div");
     row.className = "aegis-banner-row";
@@ -224,6 +230,21 @@
 
     const actions = document.createElement("div");
     actions.className = "aegis-banner-actions";
+
+    if (bodyEl && manipSpans.length > 0) {
+      let highlightsOn = bodyEl.getAttribute("data-aegis-highlights") !== "off";
+      const hlBtn = document.createElement("button");
+      hlBtn.type = "button";
+      hlBtn.className = "aegis-btn-ghost";
+      hlBtn.textContent = highlightsOn ? "Highlights: ON" : "Highlights: OFF";
+      hlBtn.addEventListener("click", () => {
+        highlightsOn = !highlightsOn;
+        bodyEl.setAttribute("data-aegis-highlights", highlightsOn ? "on" : "off");
+        hlBtn.textContent = highlightsOn ? "Highlights: ON" : "Highlights: OFF";
+        if (!highlightsOn) hideManipTooltip();
+      });
+      actions.appendChild(hlBtn);
+    }
 
     const flagsPanel = document.createElement("div");
     flagsPanel.className = "aegis-flags-panel aegis-hidden";
@@ -324,6 +345,631 @@
     banner.appendChild(explanation);
   }
 
+  /* ========================================================================
+     FEATURE 1: Active Click-Interception ("Aegis Link Shield" Gate)
+     ======================================================================== */
+  function unwrapEmailUrl(rawUrl) {
+    const str = String(rawUrl || "").trim();
+    if (!str) return "";
+    try {
+      const parsed = new URL(str, window.location.href);
+      if (
+        (parsed.hostname === "www.google.com" || parsed.hostname === "google.com") &&
+        parsed.pathname === "/url"
+      ) {
+        const q = parsed.searchParams.get("q") || parsed.searchParams.get("url");
+        if (q) return q;
+      }
+      if (parsed.hostname.endsWith("safelinks.protection.outlook.com")) {
+        const target = parsed.searchParams.get("url");
+        if (target) return target;
+      }
+    } catch {
+      // ignore invalid URL
+    }
+    return str;
+  }
+
+  function normalizeUrlForMatch(rawUrl) {
+    const unwrapped = unwrapEmailUrl(rawUrl);
+    if (!unwrapped) return { full: "", host: "" };
+    try {
+      const parsed = new URL(
+        /^[a-z]+:/i.test(unwrapped) ? unwrapped : `http://${unwrapped}`
+      );
+      const cleanPath = parsed.pathname.replace(/\/+$/, "");
+      return {
+        full: `${parsed.protocol}//${parsed.hostname.toLowerCase()}${cleanPath}${parsed.search}`.replace(
+          /\/+$/,
+          ""
+        ),
+        host: parsed.hostname.toLowerCase().replace(/\.+$/, ""),
+      };
+    } catch {
+      return { full: unwrapped.toLowerCase().replace(/\/+$/, ""), host: "" };
+    }
+  }
+
+  function isSuspiciousUrlFinding(u) {
+    if (!u || typeof u !== "object") return false;
+    return Boolean(
+      u.display_mismatch ||
+        u.is_punycode ||
+        u.has_homoglyphs ||
+        u.lookalike_match ||
+        u.userinfo_spoof ||
+        u.subdomain_brand_stuffing ||
+        u.is_ip_host ||
+        u.dangerous_scheme ||
+        u.is_shortener ||
+        u.is_tunnel_host ||
+        (Array.isArray(u.unwrapped_urls) && u.unwrapped_urls.length > 0) ||
+        u.non_standard_port
+    );
+  }
+
+  function buildLinkShieldReason(finding) {
+    const reasons = [];
+    if (finding.lookalike_match) {
+      reasons.push(
+        `Lookalike domain impersonating ${finding.lookalike_match.brand} (${finding.lookalike_match.brand_domain || ""}).`
+      );
+    }
+    if (finding.display_mismatch) {
+      reasons.push("The visible link text pretends to go to a different website than the real destination.");
+    }
+    if (finding.is_punycode || finding.has_homoglyphs) {
+      reasons.push("Uses Punycode or lookalike Unicode homoglyph characters to spoof a trusted domain.");
+    }
+    if (finding.userinfo_spoof) {
+      reasons.push(`Contains an '@' authority spoof (${finding.userinfo_prefix || ""}) to mask the real host.`);
+    }
+    if (finding.subdomain_brand_stuffing) {
+      reasons.push(
+        `Stuffs the brand name '${finding.subdomain_brand_stuffing.brand}' into a subdomain of an unrelated host.`
+      );
+    }
+    if (finding.is_ip_host) {
+      reasons.push("Points directly to a raw IP address instead of a verified domain name.");
+    }
+    if (finding.dangerous_scheme) {
+      reasons.push(`Uses a dangerous '${finding.dangerous_scheme}:' URI scheme.`);
+    }
+    if (finding.is_shortener) {
+      reasons.push("Uses a URL shortener that hides the final destination.");
+    }
+    if (finding.is_tunnel_host) {
+      reasons.push("Points to an ephemeral tunneling host often used in credential-harvesting kits.");
+    }
+    if (Array.isArray(finding.unwrapped_urls) && finding.unwrapped_urls.length > 0) {
+      reasons.push("Wraps a secondary redirect URL inside query parameters.");
+    }
+    if (finding.non_standard_port) {
+      reasons.push(`Connects over non-standard port ${finding.non_standard_port}.`);
+    }
+    return reasons.join(" ") || "Flagged as suspicious by Aegis URL forensics.";
+  }
+
+  function closeLinkShieldModal() {
+    const existing = document.getElementById("aegis-link-shield-modal");
+    if (existing) existing.remove();
+  }
+
+  function showLinkShieldModal({ displayText, targetUrl, finding }) {
+    closeLinkShieldModal();
+
+    const backdrop = document.createElement("div");
+    backdrop.id = "aegis-link-shield-modal";
+    backdrop.className = "aegis-shield-backdrop";
+    backdrop.setAttribute("data-aegis-ui", "true");
+    backdrop.setAttribute("role", "dialog");
+    backdrop.setAttribute("aria-modal", "true");
+    backdrop.setAttribute("aria-label", "Aegis Link Shield");
+
+    const modal = document.createElement("div");
+    modal.className = "aegis-shield-modal";
+
+    // Header
+    const header = document.createElement("div");
+    header.className = "aegis-shield-header";
+
+    const titleWrap = document.createElement("div");
+    titleWrap.className = "aegis-shield-title-wrap";
+
+    const iconBox = document.createElement("div");
+    iconBox.className = "aegis-shield-badge-icon";
+    iconBox.innerHTML =
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
+
+    const titleText = document.createElement("div");
+    titleText.className = "aegis-shield-title";
+    titleText.textContent = "AEGIS LINK SHIELD · CLICK INTERCEPTED";
+
+    titleWrap.appendChild(iconBox);
+    titleWrap.appendChild(titleText);
+
+    const sevBadge = document.createElement("span");
+    sevBadge.className = "aegis-shield-severity";
+    sevBadge.textContent =
+      finding.lookalike_match || finding.has_homoglyphs || finding.dangerous_scheme
+        ? "HIGH RISK"
+        : "SUSPICIOUS";
+
+    header.appendChild(titleWrap);
+    header.appendChild(sevBadge);
+
+    // Body
+    const body = document.createElement("div");
+    body.className = "aegis-shield-body";
+
+    const compare = document.createElement("div");
+    compare.className = "aegis-shield-compare";
+
+    const showedBox = document.createElement("div");
+    showedBox.className = "aegis-shield-box";
+    const showedLabel = document.createElement("div");
+    showedLabel.className = "aegis-shield-label";
+    showedLabel.textContent = "WHAT THE EMAIL SHOWED:";
+    const showedVal = document.createElement("div");
+    showedVal.className = "aegis-shield-value";
+    showedVal.textContent = displayText || targetUrl;
+    showedBox.appendChild(showedLabel);
+    showedBox.appendChild(showedVal);
+
+    const realBox = document.createElement("div");
+    realBox.className = "aegis-shield-box is-danger";
+    const realLabel = document.createElement("div");
+    realLabel.className = "aegis-shield-label";
+    realLabel.textContent = "REAL DESTINATION HOST:";
+    const realHost = finding.host || normalizeUrlForMatch(targetUrl).host || targetUrl;
+    const hostTiles = document.createElement("div");
+    hostTiles.className = "aegis-host-tiles";
+    const spoofSet = new Set(Array.isArray(finding.highlight_indices) ? finding.highlight_indices : []);
+    for (let i = 0; i < realHost.length; i += 1) {
+      const tile = document.createElement("span");
+      tile.className = spoofSet.has(i) ? "aegis-char-tile is-spoof" : "aegis-char-tile";
+      tile.textContent = realHost[i];
+      hostTiles.appendChild(tile);
+    }
+    realBox.appendChild(realLabel);
+    realBox.appendChild(hostTiles);
+
+    compare.appendChild(showedBox);
+    compare.appendChild(realBox);
+
+    const reasonEl = document.createElement("div");
+    reasonEl.className = "aegis-shield-reason";
+    reasonEl.textContent = buildLinkShieldReason(finding);
+
+    body.appendChild(compare);
+    body.appendChild(reasonEl);
+
+    // Actions
+    const actions = document.createElement("div");
+    actions.className = "aegis-shield-actions";
+
+    const safeBtn = document.createElement("button");
+    safeBtn.type = "button";
+    safeBtn.className = "aegis-btn-safe";
+    safeBtn.textContent = "Back to Safety";
+    safeBtn.addEventListener("click", closeLinkShieldModal);
+
+    const unsafeBtn = document.createElement("button");
+    unsafeBtn.type = "button";
+    unsafeBtn.className = "aegis-btn-unsafe";
+    unsafeBtn.textContent = "Proceed anyway (Unsafe)";
+    unsafeBtn.addEventListener("click", () => {
+      closeLinkShieldModal();
+      window.open(targetUrl, "_blank", "noopener,noreferrer");
+    });
+
+    actions.appendChild(safeBtn);
+    actions.appendChild(unsafeBtn);
+
+    modal.appendChild(header);
+    modal.appendChild(body);
+    modal.appendChild(actions);
+    backdrop.appendChild(modal);
+    document.body.appendChild(backdrop);
+
+    safeBtn.focus();
+
+    backdrop.addEventListener("click", (ev) => {
+      if (ev.target === backdrop) closeLinkShieldModal();
+    });
+
+    const onKeyDown = (ev) => {
+      if (ev.key === "Escape") {
+        closeLinkShieldModal();
+        document.removeEventListener("keydown", onKeyDown, true);
+      }
+    };
+    document.addEventListener("keydown", onKeyDown, true);
+  }
+
+  function applyLinkShield(bodyEl, urlFindings) {
+    if (!bodyEl || !Array.isArray(urlFindings) || urlFindings.length === 0) return;
+    const flagged = urlFindings.filter(isSuspiciousUrlFinding);
+    if (flagged.length === 0) return;
+
+    const byFull = new Map();
+    const byHost = new Map();
+    flagged.forEach((f) => {
+      const norm = normalizeUrlForMatch(f.url);
+      if (norm.full) byFull.set(norm.full, f);
+      if (f.host) byHost.set(f.host.toLowerCase(), f);
+      if (norm.host) byHost.set(norm.host, f);
+    });
+
+    bodyEl.querySelectorAll("a[href]").forEach((anchor) => {
+      if (anchor.closest("[data-aegis-ui]")) return;
+      if (anchor.getAttribute("data-aegis-hooked") === "true") return;
+
+      const rawHref = anchor.getAttribute("href") || "";
+      const safeRedirect = anchor.getAttribute("data-saferedirecturl") || "";
+      const normHref = normalizeUrlForMatch(rawHref);
+      const normSafe = normalizeUrlForMatch(safeRedirect);
+
+      const matched =
+        byFull.get(normSafe.full) ||
+        byFull.get(normHref.full) ||
+        byHost.get(normSafe.host) ||
+        byHost.get(normHref.host);
+
+      if (!matched) return;
+
+      anchor.setAttribute("data-aegis-blocked", "true");
+      anchor.setAttribute("data-aegis-hooked", "true");
+
+      const targetUrl = unwrapEmailUrl(safeRedirect || rawHref);
+      const displayText = (anchor.textContent || "").trim() || rawHref;
+
+      anchor.addEventListener(
+        "click",
+        (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          if (typeof ev.stopImmediatePropagation === "function") {
+            ev.stopImmediatePropagation();
+          }
+          showLinkShieldModal({
+            displayText,
+            targetUrl,
+            finding: matched,
+          });
+        },
+        true
+      );
+    });
+  }
+
+  /* ========================================================================
+     FEATURE 2: Live "Quishing" QR Blur & Stamp Overlay
+     ======================================================================== */
+  function blobToBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const res = String(reader.result || "");
+        const idx = res.indexOf(",");
+        resolve(idx >= 0 ? res.slice(idx + 1) : res);
+      };
+      reader.onerror = () => reject(new Error("FileReader error"));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  async function readImageBase64(img) {
+    const src = img.currentSrc || img.src || "";
+    if (!src) return null;
+    if (src.startsWith("data:image/")) {
+      const idx = src.indexOf(",");
+      return idx >= 0 ? src.slice(idx + 1) : null;
+    }
+
+    try {
+      const res = await fetch(src, { credentials: "include" });
+      if (res.ok) {
+        const blob = await res.blob();
+        if (blob.size <= 5 * 1024 * 1024) {
+          return await blobToBase64(blob);
+        }
+      }
+    } catch {
+      // Fallback to canvas or background fetch
+    }
+
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        ctx.drawImage(img, 0, 0);
+        const dataUrl = canvas.toDataURL("image/png");
+        const idx = dataUrl.indexOf(",");
+        if (idx >= 0) return dataUrl.slice(idx + 1);
+      }
+    } catch {
+      // Tainted canvas; fallback to background.js
+    }
+
+    return new Promise((resolve) => {
+      chrome.runtime.sendMessage({ type: "FETCH_IMAGE_B64", url: src }, (resp) => {
+        if (chrome.runtime.lastError || !resp || !resp.ok) {
+          resolve(null);
+          return;
+        }
+        resolve(resp.data_b64 || null);
+      });
+    });
+  }
+
+  function applyQrBlurOverlay(img, result) {
+    if (!img || !img.parentElement) return;
+    if (img.closest(".aegis-qr-wrapper")) return;
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "aegis-qr-wrapper";
+    wrapper.setAttribute("data-aegis-ui", "true");
+
+    img.parentElement.insertBefore(wrapper, img);
+    wrapper.appendChild(img);
+    img.classList.add("aegis-qr-blurred");
+
+    const overlay = document.createElement("div");
+    overlay.className = "aegis-qr-overlay";
+    overlay.setAttribute("data-aegis-ui", "true");
+
+    const badge = document.createElement("span");
+    badge.className = result.is_suspicious
+      ? "aegis-qr-badge is-suspicious"
+      : "aegis-qr-badge is-benign";
+    badge.textContent = result.is_suspicious
+      ? "QUISHING TRAP — DO NOT SCAN"
+      : "QR LINK DETECTED";
+
+    const hostEl = document.createElement("div");
+    hostEl.className = "aegis-qr-host";
+    hostEl.textContent = `Redirects to: ${result.destination_host || result.decoded_url || "unknown"}`;
+
+    const reasonEl = document.createElement("div");
+    reasonEl.className = "aegis-qr-reason";
+    reasonEl.textContent =
+      Array.isArray(result.risk_reasons) && result.risk_reasons.length > 0
+        ? result.risk_reasons[0]
+        : "Embedded QR code redirects outside this email.";
+
+    let revealed = false;
+    const toggleBtn = document.createElement("button");
+    toggleBtn.type = "button";
+    toggleBtn.className = "aegis-qr-toggle-btn";
+    toggleBtn.textContent = "Reveal Image";
+    toggleBtn.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      revealed = !revealed;
+      img.classList.toggle("aegis-qr-blurred", !revealed);
+      overlay.classList.toggle("is-revealed", revealed);
+      toggleBtn.textContent = revealed ? "Re-Blur QR" : "Reveal Image";
+    });
+
+    overlay.appendChild(badge);
+    overlay.appendChild(hostEl);
+    overlay.appendChild(reasonEl);
+    overlay.appendChild(toggleBtn);
+    wrapper.appendChild(overlay);
+  }
+
+  async function scanBodyImagesForQr(bodyEl) {
+    if (!bodyEl) return;
+    const imgs = Array.from(bodyEl.querySelectorAll("img"));
+    const candidates = [];
+    const imgById = new Map();
+
+    for (let i = 0; i < imgs.length && candidates.length < 10; i += 1) {
+      const img = imgs[i];
+      if (img.closest("[data-aegis-ui]")) continue;
+      if (img.getAttribute("data-aegis-qr-checked") === "true") continue;
+
+      const w = img.naturalWidth || Number(img.getAttribute("width")) || img.clientWidth || 0;
+      const h = img.naturalHeight || Number(img.getAttribute("height")) || img.clientHeight || 0;
+      if (w < 60 || h < 60) continue;
+
+      img.setAttribute("data-aegis-qr-checked", "true");
+      const b64 = await readImageBase64(img);
+      if (!b64) continue;
+
+      const id = `qr-${Date.now()}-${i}`;
+      candidates.push({ id, data_b64: b64 });
+      imgById.set(id, img);
+    }
+
+    if (candidates.length === 0) return;
+
+    chrome.runtime.sendMessage(
+      { type: "SCAN_IMAGES_QR", images: candidates },
+      (response) => {
+        if (chrome.runtime.lastError || !response || !response.ok) return;
+        const results = response.data?.results || [];
+        results.forEach((res) => {
+          if (!res.has_qr) return;
+          if (!res.is_suspicious && !res.decoded_url) return;
+          const targetImg = imgById.get(res.id);
+          if (targetImg) {
+            applyQrBlurOverlay(targetImg, res);
+          }
+        });
+      }
+    );
+  }
+
+  /* ========================================================================
+     FEATURE 3: Inline Psychological Manipulation Highlights & Floating Tooltip
+     ======================================================================== */
+  const TACTIC_WHY = {
+    Urgency: "Creates artificial time pressure so you act before double-checking.",
+    Authority: "Borrows executive or institutional authority to discourage questioning.",
+    "Credential/Payment": "Directs you to enter credentials, reset passwords, or send funds.",
+    Isolation: "Discourages verifying with colleagues or official channels.",
+  };
+
+  let manipTooltipEl = null;
+
+  function ensureManipTooltip() {
+    if (manipTooltipEl && document.body.contains(manipTooltipEl)) {
+      return manipTooltipEl;
+    }
+    const tip = document.createElement("div");
+    tip.id = "aegis-manip-tooltip";
+    tip.className = "aegis-manip-tooltip";
+    tip.setAttribute("data-aegis-ui", "true");
+    tip.setAttribute("role", "tooltip");
+    document.body.appendChild(tip);
+    manipTooltipEl = tip;
+    return tip;
+  }
+
+  function hideManipTooltip() {
+    if (manipTooltipEl) {
+      manipTooltipEl.classList.remove("is-visible");
+    }
+  }
+
+  function showManipTooltip(markEl) {
+    const bodyEl = markEl.closest("[data-aegis-highlights]");
+    if (bodyEl && bodyEl.getAttribute("data-aegis-highlights") === "off") return;
+
+    const tip = ensureManipTooltip();
+    const tactic = markEl.getAttribute("data-tactic") || "Urgency";
+    const conf = markEl.getAttribute("data-confidence") || "75";
+    const reason = markEl.getAttribute("data-reason") || "Social-engineering cue detected.";
+    const why = TACTIC_WHY[tactic] || "Uses psychological pressure to influence your decision.";
+
+    tip.innerHTML = "";
+    const head = document.createElement("div");
+    head.className = "aegis-manip-tooltip-head";
+
+    const pill = document.createElement("span");
+    pill.className = "aegis-tactic-pill";
+    pill.setAttribute("data-tactic", tactic);
+    pill.textContent = tactic.toUpperCase();
+
+    const confEl = document.createElement("span");
+    confEl.className = "aegis-tactic-conf";
+    confEl.textContent = `${conf}% confidence`;
+
+    head.appendChild(pill);
+    head.appendChild(confEl);
+
+    const whyEl = document.createElement("div");
+    whyEl.className = "aegis-manip-why";
+    whyEl.textContent = why;
+
+    const reasonEl = document.createElement("div");
+    reasonEl.className = "aegis-manip-reason";
+    reasonEl.textContent = reason;
+
+    tip.appendChild(head);
+    tip.appendChild(whyEl);
+    tip.appendChild(reasonEl);
+
+    tip.classList.add("is-visible");
+
+    const rect = markEl.getBoundingClientRect();
+    const tipRect = tip.getBoundingClientRect();
+    let top = rect.top - tipRect.height - 8;
+    if (top < 8) {
+      top = rect.bottom + 8;
+    }
+    let left = rect.left;
+    if (left + tipRect.width > window.innerWidth - 12) {
+      left = Math.max(12, window.innerWidth - tipRect.width - 12);
+    }
+    tip.style.top = `${Math.round(top)}px`;
+    tip.style.left = `${Math.round(left)}px`;
+  }
+
+  function applyManipulationHighlights(bodyEl, spans) {
+    if (!bodyEl || !Array.isArray(spans) || spans.length === 0) return;
+    if (bodyEl.getAttribute("data-aegis-highlights-applied") === "true") return;
+
+    bodyEl.setAttribute("data-aegis-highlights-applied", "true");
+    if (!bodyEl.getAttribute("data-aegis-highlights")) {
+      bodyEl.setAttribute("data-aegis-highlights", "on");
+    }
+
+    const walker = document.createTreeWalker(bodyEl, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        const parent = node.parentElement;
+        if (!parent) return NodeFilter.FILTER_REJECT;
+        if (parent.closest("script, style, noscript, textarea, a, [data-aegis-ui], .aegis-banner, .aegis-manip-mark")) {
+          return NodeFilter.FILTER_REJECT;
+        }
+        return NodeFilter.FILTER_ACCEPT;
+      },
+    });
+
+    const textNodes = [];
+    let current = walker.nextNode();
+    while (current) {
+      textNodes.push(current);
+      current = walker.nextNode();
+    }
+
+    spans.forEach((span) => {
+      const phrase = String(span?.text || "").trim();
+      if (phrase.length < 8) return;
+      const lowerPhrase = phrase.toLowerCase();
+      const tactic = span.tactic || "Urgency";
+      const confPct = Math.round(Number(span.confidence || 0.75) * 100);
+      const reason = span.reason || "Psychological manipulation indicator.";
+
+      for (let i = 0; i < textNodes.length; i += 1) {
+        const tNode = textNodes[i];
+        if (!tNode.parentNode) continue;
+        const val = tNode.nodeValue || "";
+        const idx = val.toLowerCase().indexOf(lowerPhrase);
+        if (idx === -1) continue;
+
+        const before = val.slice(0, idx);
+        const matchText = val.slice(idx, idx + phrase.length);
+        const after = val.slice(idx + phrase.length);
+
+        const frag = document.createDocumentFragment();
+        if (before) frag.appendChild(document.createTextNode(before));
+
+        const mark = document.createElement("mark");
+        mark.className = "aegis-manip-mark";
+        mark.setAttribute("data-aegis-ui", "true");
+        mark.setAttribute("data-tactic", tactic);
+        mark.setAttribute("data-confidence", String(confPct));
+        mark.setAttribute("data-reason", reason);
+        mark.setAttribute("tabindex", "0");
+        mark.textContent = matchText;
+
+        mark.addEventListener("mouseenter", () => showManipTooltip(mark));
+        mark.addEventListener("focus", () => showManipTooltip(mark));
+        mark.addEventListener("mouseleave", hideManipTooltip);
+        mark.addEventListener("blur", hideManipTooltip);
+
+        frag.appendChild(mark);
+
+        if (after) {
+          const afterNode = document.createTextNode(after);
+          frag.appendChild(afterNode);
+          textNodes[i] = afterNode;
+        }
+
+        tNode.parentNode.replaceChild(frag, tNode);
+        break;
+      }
+    });
+  }
+
+  window.addEventListener("scroll", hideManipTooltip, true);
+
   function scanVisibleEmails() {
     if (!autoScanEnabled) return;
     const targets = detectOpenedEmails();
@@ -353,7 +999,15 @@
             renderErrorBanner(banner, response?.error || "Analysis failed");
             return;
           }
-          renderResultBanner(banner, response.data);
+          renderResultBanner(banner, response.data, target.bodyEl);
+          applyLinkShield(target.bodyEl, response.data?.urls || []);
+          const manipSpans = Array.isArray(response.data?.nlp?.spans)
+            ? response.data.nlp.spans
+            : Array.isArray(response.data?.manipulation_spans)
+            ? response.data.manipulation_spans
+            : [];
+          applyManipulationHighlights(target.bodyEl, manipSpans);
+          void scanBodyImagesForQr(target.bodyEl);
         }
       );
     });
@@ -367,8 +1021,15 @@
     }, DEBOUNCE_MS);
   }
 
-  const observer = new MutationObserver(() => {
-    scheduleScan();
+  const observer = new MutationObserver((mutations) => {
+    const hasNonAegisMutation = mutations.some((m) => {
+      const targetEl = m.target instanceof Element ? m.target : m.target?.parentElement;
+      if (targetEl && targetEl.closest("[data-aegis-ui], .aegis-banner")) return false;
+      return true;
+    });
+    if (hasNonAegisMutation) {
+      scheduleScan();
+    }
   });
 
   function init() {

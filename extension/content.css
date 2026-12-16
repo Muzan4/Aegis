@@ -211,3 +211,481 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+
+/* ==========================================================================
+   FEATURE 1: Active Link Shield Click-Interception & Modal
+   ========================================================================== */
+a[data-aegis-blocked="true"] {
+  text-decoration: underline wavy rgba(251, 113, 133, 0.85) !important;
+  text-underline-offset: 3px;
+}
+
+a[data-aegis-blocked="true"]::after {
+  content: "🛡";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 4px;
+  padding: 0 4px;
+  border-radius: 4px;
+  font-size: 10px;
+  line-height: 1.4;
+  vertical-align: middle;
+  background: rgba(251, 113, 133, 0.16);
+  border: 1px solid rgba(251, 113, 133, 0.45);
+  color: #fb7185;
+}
+
+.aegis-shield-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(5, 7, 11, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+}
+
+.aegis-shield-modal,
+.aegis-shield-modal * {
+  box-sizing: border-box;
+}
+
+.aegis-shield-modal {
+  width: 100%;
+  max-width: 560px;
+  border-radius: 16px;
+  background: rgba(13, 17, 23, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(251, 113, 133, 0.22);
+  color: #f8fafc;
+  overflow: hidden;
+  animation: aegis-modal-in 0.18s ease-out;
+}
+
+@keyframes aegis-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.aegis-shield-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  background: linear-gradient(90deg, rgba(159, 18, 57, 0.28), rgba(13, 17, 23, 0.95));
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.aegis-shield-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.aegis-shield-badge-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: rgba(251, 113, 133, 0.16);
+  border: 1px solid rgba(251, 113, 133, 0.45);
+  color: #fb7185;
+  flex-shrink: 0;
+}
+
+.aegis-shield-title {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #f8fafc;
+}
+
+.aegis-shield-severity {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(251, 113, 133, 0.16);
+  border: 1px solid rgba(251, 113, 133, 0.45);
+  color: #fb7185;
+  white-space: nowrap;
+}
+
+.aegis-shield-body {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.aegis-shield-compare {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.aegis-shield-box {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #080a0f;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.aegis-shield-box.is-danger {
+  border-color: rgba(251, 113, 133, 0.35);
+  background: rgba(63, 19, 30, 0.22);
+}
+
+.aegis-shield-label {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #94a3b8;
+  margin-bottom: 5px;
+}
+
+.aegis-shield-value {
+  font-size: 13px;
+  color: #e2e8f0;
+  word-break: break-word;
+}
+
+.aegis-host-tiles {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+}
+
+.aegis-char-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f8fafc;
+}
+
+.aegis-char-tile.is-spoof {
+  background: #3f131e;
+  border-color: rgba(251, 113, 133, 0.65);
+  color: #fb7185;
+  font-weight: 700;
+}
+
+.aegis-shield-reason {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 13px;
+  line-height: 1.5;
+  color: #cbd5e1;
+}
+
+.aegis-shield-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 0 18px 18px 18px;
+}
+
+.aegis-btn-safe {
+  width: 100%;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: #f8fafc;
+  color: #080a0f;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.aegis-btn-safe:hover {
+  opacity: 0.92;
+}
+
+.aegis-btn-unsafe {
+  align-self: center;
+  background: transparent;
+  border: none;
+  padding: 4px 8px;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: #94a3b8;
+  text-decoration: underline;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.aegis-btn-unsafe:hover {
+  color: #fb7185;
+}
+
+/* ==========================================================================
+   FEATURE 2: Live Quishing QR Blur & Stamp Overlay
+   ========================================================================== */
+.aegis-qr-wrapper {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #080a0f;
+}
+
+.aegis-qr-wrapper img.aegis-qr-blurred {
+  filter: blur(12px) brightness(0.65) !important;
+  transform: scale(1.03);
+  transition: filter 0.2s ease, transform 0.2s ease;
+}
+
+.aegis-qr-wrapper img {
+  display: block;
+  transition: filter 0.2s ease, transform 0.2s ease;
+}
+
+.aegis-qr-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px;
+  text-align: center;
+  background: rgba(13, 17, 23, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: #f8fafc;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+}
+
+.aegis-qr-overlay.is-revealed {
+  inset: auto 8px 8px 8px;
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: rgba(13, 17, 23, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  flex-direction: row;
+  justify-content: space-between;
+  text-align: left;
+}
+
+.aegis-qr-overlay.is-revealed .aegis-qr-reason {
+  display: none;
+}
+
+.aegis-qr-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.aegis-qr-badge.is-suspicious {
+  background: rgba(251, 113, 133, 0.18);
+  border: 1px solid rgba(251, 113, 133, 0.55);
+  color: #fb7185;
+}
+
+.aegis-qr-badge.is-benign {
+  background: rgba(251, 191, 36, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.5);
+  color: #fbbf24;
+}
+
+.aegis-qr-host {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #f8fafc;
+  background: rgba(8, 10, 15, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  padding: 3px 8px;
+  max-width: 100%;
+  word-break: break-all;
+}
+
+.aegis-qr-reason {
+  font-size: 12px;
+  line-height: 1.4;
+  color: #cbd5e1;
+  max-width: 280px;
+}
+
+.aegis-qr-toggle-btn {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease;
+}
+
+.aegis-qr-toggle-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+/* ==========================================================================
+   FEATURE 3: Inline Psychological Manipulation Highlights & Floating Tooltip
+   ========================================================================== */
+.aegis-manip-mark {
+  background: rgba(244, 63, 94, 0.12);
+  color: inherit;
+  border-bottom: 2px solid #f43f5e;
+  border-radius: 3px;
+  padding: 0 2px;
+  cursor: help;
+  transition: background 0.15s ease;
+}
+
+.aegis-manip-mark[data-tactic="Urgency"] {
+  background: rgba(244, 63, 94, 0.12);
+  border-bottom-color: #f43f5e;
+}
+
+.aegis-manip-mark[data-tactic="Authority"] {
+  background: rgba(245, 158, 11, 0.14);
+  border-bottom-color: #f59e0b;
+}
+
+.aegis-manip-mark[data-tactic="Credential/Payment"] {
+  background: rgba(236, 72, 153, 0.14);
+  border-bottom-color: #ec4899;
+}
+
+.aegis-manip-mark[data-tactic="Isolation"] {
+  background: rgba(129, 140, 248, 0.14);
+  border-bottom-color: #818cf8;
+}
+
+[data-aegis-highlights="off"] .aegis-manip-mark {
+  background: transparent !important;
+  border-bottom-color: transparent !important;
+  padding: 0;
+  cursor: inherit;
+}
+
+.aegis-manip-tooltip {
+  position: fixed;
+  z-index: 2147483646;
+  max-width: 340px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(13, 17, 23, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  color: #f8fafc;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  font-size: 12px;
+  line-height: 1.45;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.12s ease, transform 0.12s ease;
+}
+
+.aegis-manip-tooltip.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.aegis-manip-tooltip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.aegis-tactic-pill {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.aegis-tactic-pill[data-tactic="Urgency"] {
+  color: #fb7185;
+  background: rgba(244, 63, 94, 0.16);
+  border-color: rgba(244, 63, 94, 0.45);
+}
+
+.aegis-tactic-pill[data-tactic="Authority"] {
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+.aegis-tactic-pill[data-tactic="Credential/Payment"] {
+  color: #f472b6;
+  background: rgba(236, 72, 153, 0.16);
+  border-color: rgba(236, 72, 153, 0.45);
+}
+
+.aegis-tactic-pill[data-tactic="Isolation"] {
+  color: #a5b4fc;
+  background: rgba(129, 140, 248, 0.18);
+  border-color: rgba(129, 140, 248, 0.45);
+}
+
+.aegis-tactic-conf {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  color: #94a3b8;
+}
+
+.aegis-manip-why {
+  color: #cbd5e1;
+  margin-bottom: 4px;
+}
+
+.aegis-manip-reason {
+  color: #f8fafc;
+  font-weight: 500;
+}

@@ -234,3 +234,52 @@ def test_benign_marketing_css_and_zwnj_spacers_ignored() -> None:
     res = analyze_decloak(plain_text="", raw_html=html, attachments=[])
     assert res["zero_width_count"] == 0
     assert res["hidden_css_snippets"] == []
+
+
+def test_scan_images_qr_endpoint() -> None:
+    import base64
+    import io
+    import qrcode
+    from PIL import Image
+    from fastapi.testclient import TestClient
+
+    from backend.main import app
+
+    qr_url = "https://paypa1-demo.example/verify"
+    qr_img = qrcode.make(qr_url).convert("RGB")
+    qr_buf = io.BytesIO()
+    qr_img.save(qr_buf, format="PNG")
+    qr_b64 = base64.b64encode(qr_buf.getvalue()).decode("ascii")
+
+    blank_img = Image.new("RGB", (100, 100), (240, 240, 240))
+    blank_buf = io.BytesIO()
+    blank_img.save(blank_buf, format="PNG")
+    blank_b64 = base64.b64encode(blank_buf.getvalue()).decode("ascii")
+
+    client = TestClient(app)
+    resp = client.post(
+        "/scan-images-qr",
+        json={
+            "images": [
+                {"id": "img-qr", "data_b64": f"data:image/png;base64,{qr_b64}"},
+                {"id": "img-clean", "data_b64": blank_b64},
+            ]
+        },
+    )
+    assert resp.status_code == 200
+    results = resp.json()["results"]
+    assert len(results) == 2
+
+    qr_res = results[0]
+    assert qr_res["id"] == "img-qr"
+    assert qr_res["has_qr"] is True
+    assert qr_res["decoded_url"] == qr_url
+    assert qr_res["is_suspicious"] is True
+    assert qr_res["destination_host"] == "paypa1-demo.example"
+    assert len(qr_res["risk_reasons"]) >= 1
+
+    clean_res = results[1]
+    assert clean_res["id"] == "img-clean"
+    assert clean_res["has_qr"] is False
+    assert clean_res["decoded_url"] is None
+    assert clean_res["is_suspicious"] is False

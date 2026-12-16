@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -11,7 +13,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from backend.core.analyzer import run_analysis
+from backend.core.decloak import _decode_qr_from_bytes
 from backend.core.nlp import init_nlp_model
+from backend.core.urls import analyze_urls
 from backend.core.watcher import (
     DEFAULT_IMAP_HOST,
     DEFAULT_POLL_INTERVAL_SEC,
@@ -149,6 +153,118 @@ def analyze_sample(name: str, trace_redirects: bool = Query(default=False)) -> d
     result = run_analysis(raw_bytes, trace_redirects=trace_redirects)
     result["sample_name"] = safe_name
     return result
+
+
+MAX_QR_SCAN_IMAGES = 10
+MAX_QR_IMAGE_BYTES = 5 * 1024 * 1024
+
+
+class ImageQrScanItem(BaseModel):
+    id: str = Field(min_length=1, max_length=256)
+    data_b64: str = Field(min_length=1)
+
+
+class ScanImagesQrRequest(BaseModel):
+    images: list[ImageQrScanItem] = Field(default_factory=list, max_length=MAX_QR_SCAN_IMAGES)
+
+
+def _extract_qr_risk_reasons(finding: dict[str, Any]) -> list[str]:
+    reasons: list[str] = []
+    if finding.get("lookalike_match"):
+        lm = finding["lookalike_match"]
+        reasons.append(f"Lookalike domain impersonating {lm['brand']} ({lm.get('brand_domain', '')})")
+    if finding.get("is_punycode") or finding.get("has_homoglyphs"):
+        reasons.append("Punycode or Unicode homoglyph spoofing detected")
+    if finding.get("userinfo_spoof"):
+        reasons.append(f"URL authority '@' spoof ({finding.get('userinfo_prefix', '')})")
+    if finding.get("subdomain_brand_stuffing"):
+        sbs = finding["subdomain_brand_stuffing"]
+        reasons.append(f"Brand name '{sbs['brand']}' stuffed into subdomain")
+    if finding.get("is_ip_host"):
+        reasons.append("Raw IP address host instead of a domain name")
+    if finding.get("dangerous_scheme"):
+        reasons.append(f"Dangerous URL scheme ({finding['dangerous_scheme']}:)")
+    if finding.get("is_shortener"):
+        reasons.append("URL shortener obscures final destination")
+    if finding.get("is_tunnel_host"):
+        reasons.append("Ephemeral tunneling host commonly used in phishing kits")
+    if finding.get("unwrapped_urls"):
+        reasons.append("Open-redirect or wrapped destination URL")
+    if finding.get("non_standard_port"):
+        reasons.append(f"Non-standard port ({finding['non_standard_port']})")
+    return reasons
+
+
+@app.post("/scan-images-qr")
+def scan_images_qr(payload: ScanImagesQrRequest) -> dict[str, list[dict[str, Any]]]:
+    """Decode QR codes from base64-encoded images in memory and check extracted URLs."""
+    results: list[dict[str, Any]] = []
+
+    for item in payload.images[:MAX_QR_SCAN_IMAGES]:
+        b64_str = item.data_b64.strip()
+        if "," in b64_str and b64_str.lower().startswith("data:"):
+            b64_str = b64_str.split(",", 1)[1]
+
+        try:
+            raw_bytes = base64.b64decode(b64_str, validate=True)
+        except (binascii.Error, ValueError):
+            results.append(
+                {
+                    "id": item.id,
+                    "has_qr": False,
+                    "decoded_url": None,
+                    "is_suspicious": False,
+                    "risk_reasons": ["Invalid base64 image data"],
+                    "destination_host": None,
+                }
+            )
+            continue
+
+        if len(raw_bytes) > MAX_QR_IMAGE_BYTES:
+            results.append(
+                {
+                    "id": item.id,
+                    "has_qr": False,
+                    "decoded_url": None,
+                    "is_suspicious": False,
+                    "risk_reasons": ["Image exceeds 5 MB limit"],
+                    "destination_host": None,
+                }
+            )
+            continue
+
+        decoded_list = _decode_qr_from_bytes(raw_bytes)
+        if not decoded_list:
+            results.append(
+                {
+                    "id": item.id,
+                    "has_qr": False,
+                    "decoded_url": None,
+                    "is_suspicious": False,
+                    "risk_reasons": [],
+                    "destination_host": None,
+                }
+            )
+            continue
+
+        decoded_url = decoded_list[0]
+        url_findings = analyze_urls("", "", qr_urls=[decoded_url], trace_redirects=False)
+        finding = url_findings[0] if url_findings else {}
+        destination_host = finding.get("host") or None
+        risk_reasons = _extract_qr_risk_reasons(finding) if finding else []
+
+        results.append(
+            {
+                "id": item.id,
+                "has_qr": True,
+                "decoded_url": decoded_url,
+                "is_suspicious": len(risk_reasons) > 0,
+                "risk_reasons": risk_reasons,
+                "destination_host": destination_host,
+            }
+        )
+
+    return {"results": results}
 
 
 class WatcherStartRequest(BaseModel):
