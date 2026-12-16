@@ -24,12 +24,14 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
+
 export const metadata: Metadata = {
   title: "Aegis — Email Forensics & Phishing Analysis",
   description:
     "Inspect email headers, SMTP hops, lookalike/QR URLs, hidden CSS/zero-width cloaking, and social-engineering tactics locally.",
   icons: {
-    icon: "/aegis_logo.jpeg",
+    icon: `${basePath}/aegis_logo.jpeg`,
   },
 };
 

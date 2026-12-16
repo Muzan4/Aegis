@@ -205,7 +205,7 @@ export default function HomePage() {
             {/* Left: Brand Emblem */}
             <div className="flex items-center gap-2.5">
               <img
-                src="/aegis_logo.jpeg"
+                src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/aegis_logo.jpeg`}
                 alt="Aegis Logo"
                 className="h-9 w-9 rounded-xl object-cover shadow-sm ring-1 ring-black/10"
               />
